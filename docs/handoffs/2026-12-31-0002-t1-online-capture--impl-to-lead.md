@@ -1,0 +1,51 @@
+# Handoff 0002-t1 — Online capture preview
+
+- Date 2026-12-31 · Type return · Ledger 0002-t1
+- [Dispatch and acknowledgement](2026-12-31-0002-t1-online-capture--lead-to-impl.md) · [Spec](../specs/0002-capture-and-archive.md) · [Plan T1](../plans/0002-capture-and-archive.md) · [Bulletin](0002-notes.md)
+- Branch `orch/0002-t1-online-capture` · T3 worktree `t3-2970e68f-f6bb60eb3f26c0f8` · PR base `main` · [Draft PR lookup](https://github.com/pepperhorn/content-studio/pulls?q=is%3Apr+head%3Aorch%2F0002-t1-online-capture)
+- Base `2627ff7748f2813968c0bd0f9fcc33b49b0d22df` · commits `8ed3b6c..9ca702d` after acknowledgement · loopback port 5221
+- Lead thread `3c8f59af-73e9-4797-b2e6-7d4eeb6ff5fb` · Status closed for implementation
+- Outcome **partial** pending hosted checks. The dispatch explicitly leaves CI observation to the lead.
+
+## Goal and scope
+
+Deliver authenticated online intake, inbox triage and read-only concepts through one local service. Owned paths are the root npm and TypeScript files, Git ignores, Phase 1 script and workflow, web, core, DB, contracts, CLI, MCP, Phase 1 tests, [preview instructions](../phase-1/preview.md) and these task handoffs. Phase 0 is unchanged. No recording, offline staging, worker, export, external service, deployment, publication or private data. No open questions for T1.
+
+## Verify with
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run verify:phase1
+node --test --test-name-pattern=must-not-break tests/phase-one/api.test.ts
+```
+
+## Proof of done
+
+Local candidate `9ca702d6f196a48717ad6fd4da47748c21853c4f` on Ubuntu 26.04.1 x64, Node 26.13.1, npm 11.20.0. The full run passed in the worktree and the reviewed code passed from a clean copy of the staged Phase 1 paths without build output or installed modules. Nine tests passed, none skipped. Biome, tsc, Astro check, SSR build and Secretlint passed. npm audit found zero vulnerabilities. The standalone Phase 0 clean install and npm test passed from a temporary archive of the unchanged spike, including both cleanup paths.
+
+- **AC1** passed. [Migration tests](../../tests/phase-one/migration.test.ts) ran the operator against two workspaces, reopened SQLite, checked schema version 1, WAL, 3000 ms busy timeout, foreign keys and integrity. [Access tests](../../tests/phase-one/access.test.ts) exercised REST, CLI and MCP as distinct actors, scoped grants, immediate revocation, expiry, member removal and downgrade, login reuse, ignored identity headers, origin and CSRF. No fixture login route exists. The built server also booted with the documented owner setup at 127.0.0.1:5221. CLI intake of “paper sail” returned 200 received and a search for “sail” returned 200 with one item.
+- **AC2 and isolation** passed. [API tests](../../tests/phase-one/api.test.ts) compare both owner views for synthetic, local and cloud classes, including distinct object IDs for identical bytes across workspaces. The named check expects one received receipt on replay, own search count 1, foreign count 0 and no items. An observed 200 response for Alice and its identical retry follow below. Bob's matching search before his first write returned `{"count":0,"items":[]}`. After both writes each saw exactly one own shared hit and zero hits for the other's term. Foreign and missing captures and originals both gave 404 `{"error":"Not found"}` apart from independent request IDs. Wrong workspace gave 403. These were normal denials against the candidate. No broken implementation was constructed or run.
+- **AC4 and online AC5** passed. Tests reject invalid sizes, digests, formats, UTF-8, markup and classes before any item appears. They verify authenticated attachment bytes, orphan cleanup, 409 for changed content or metadata, and 403 after class disable including replay. Existing local reads still work. Limits use boundary values and harmless declared oversize fixtures. No full-size load or crash soak was run.
+- **AC6** passed. Tests check FTS5 after edit, dismissal and restoration, stale triage and concept revisions, repeat promotion, multiple concepts, shared original deduplication and Local Only inheritance. Audit and captured logs omit the synthetic marker.
+- **Browser** passed. [Playwright journey](../../tests/phase-one/browser.test.ts) used Chrome Headless Shell 161.0.8219.4 revision 1260 at 390 × 844. Both owners signed in, pasted a note, selected a file and class, received a receipt, searched, promoted and reloaded the board. Alice also tagged, annotated, dismissed and restored her note. Wrong workspace sign-in failed. Downgrade denied writes. Revocation sent capture, search and promotion back to sign-in. Browser requests stayed on the test origin.
+- **Hosted checks** unverified here. The lead should confirm Phase 1 build and test and Phase 0 build and test on the draft before merge. Ubuntu 24.04 CI provisions Chromium with system dependencies. Local verification installed the same shell with the host's existing libraries.
+
+```json
+{"workspace":"north-synthetic","actor":"alice","captureId":"memo","id":"9fc3a471-791c-4a1d-9a47-7fd858137129","digest":"6abf4734a83b3291d5574f788b34475bed406498b917ed2c94e7ebac66224e2b","status":"received"}
+```
+
+## Decisions made
+
+- Assumed: one workspace per browser session. Switching signs out and requires another workspace's one-time file. This keeps the server-selected workspace and actor bound together.
+- Assumed: online multipart uploads can reserve one 128 MiB slot each in memory, four per workspace. No provisional data survives a disconnect. T2 owns resumable staging. T1 syncs files and directories before committing receipt visibility and reclaims orphan files on startup under the write lock.
+- Synthetic-only fixture setup issues ordinary grants in disposable directories. There is no web login bypass. Operator files live beside the data directory and the database stores digests. The local operator and filesystem are trusted. Keep the operator files separate from future backup packs.
+- The pinned Astro dependency tree needed scoped overrides for SVGO's css-select and css-what to clear npm audit. Playwright installs the pinned shell explicitly with npm install scripts disabled.
+- Format checks use container signatures and structural fields. Serving all bytes as attachments avoids server media decoding and inline playback. Remote actions remain absent.
+
+## Self-check
+
+Self-check: 5 found and fixed across two passes. Distinguished preflight from completed capture in audit, attributed denials to the authenticated workspace, separated grant delivery from app storage, exposed the strictest class on shared file descriptors and prevented edits during a pending form submission. The cleanup pass removed redundant casts and normalized TypeScript formatting. Rechecked the owned diff, evidence and PR prose. No out-of-scope changes.
+
+## For GBrain (lead to promote)
+
+The locked headless shell installed directly on Ubuntu 26.04.1 with existing libraries. Recheck system dependencies on a bare host. Keep the Phase 0 package outside root workspaces.
