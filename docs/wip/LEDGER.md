@@ -52,6 +52,12 @@ Last health scan: never
 | 2/R2a-2 | web | Make promotion and selection across filters agree. | apps/web/src/client.ts:236 | #2 | 2026-12-31 | 0 | open |
 | 2/R2a-3 | web | Recover an individual conflicting draft without clearing unrelated edits. | apps/web/src/client.ts:107; also 2/R2b-1 | #2 | 2026-12-31 | 0 | open |
 | 2/R2a-4 | web | Preserve the selected promotion destination across refresh. | apps/web/src/client.ts:176 | #2 | 2026-12-31 | 0 | open |
+| 3/R1a-3 | staging quota | Small multipart requests reserve the full upload limit, and discarded browser drafts leave server reservations through expiry. | packages/core/uploads.ts:27 at c5519bd | #3 | 2026-12-31 | 0 | open |
+| 3/R1a-4 | recording trim | A newly recorded WebM can report an infinite duration, allowing a trim beyond its actual end. | apps/web/src/record.ts:173 at c5519bd, also 3/R1b-3 | #3 | 2026-12-31 | 0 | open |
+| 3/R1a-5 | offline binding | A transient profile fetch failure during startup can turn off offline opt-in. | apps/web/src/client.ts:471 at c5519bd | #3 | 2026-12-31 | 0 | open |
+| 3/R1a-6 | pending list | Turning off Synthetic can leave the owner without a way to discard a pending row. | apps/web/src/queue.ts:91 at c5519bd | #3 | 2026-12-31 | 0 | open |
+| 3/R1a-7 | recording controls | The offline opt-in is locked while a recording exists, so the upload fallback requires downloading and reattaching the recording. | apps/web/src/record.ts:33 at c5519bd | #3 | 2026-12-31 | 0 | open |
+| 3/R1a-8 | preview port | A change in the default port changes the browser origin and leaves staged items at the old origin. | apps/web/start.ts:7 at c5519bd | #3 | 2026-12-31 | 0 | open |
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
