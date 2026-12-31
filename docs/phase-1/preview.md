@@ -1,0 +1,79 @@
+# Online capture preview
+
+Use synthetic examples on a trusted, single-user development machine. Keep the browser and server on 127.0.0.1. No recording, offline queue, archive, worker, external provider or publishing runs here. [AC2 and AC9](../specs/0002-capture-and-archive.md) still gate private intake.
+
+## Clean setup and verification
+
+Use Linux x64, Node 26.13.1 and npm 11.20.0. From the repository root run
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run verify:phase1
+```
+
+On Ubuntu 26.04.1 the host already had the system libraries. Verification runs `playwright install chromium --only-shell` from the locked Playwright 1.66.1 package. It downloaded Chrome Headless Shell 161.0.8219.4 (revision 1260) into the user's Playwright cache. Ubuntu 24.04 CI runs `npx --no-install playwright install --with-deps chromium --only-shell` first to provision system libraries. The browser check fails if Chromium cannot launch. The audit and initial downloads need network access. Browser tests allow requests only to the ephemeral test origin.
+
+The script also runs Biome, TypeScript, Astro check and SSR build, migration and operator tests, npm audit, Secretlint over the Phase 1 files, API and client tests, and a 390 × 844 Chromium journey. Test databases, grants and originals use disposable directories. The independent [Phase 0 checks](../phase-0.md) still run in their own package.
+
+## Start two workspaces
+
+Run once in a new directory. Keep the value of `DATA` and the owner file paths for future operator commands. The commands print file paths and IDs. The sibling grants directory contains sensitive operator and client files, excluded from the application store. Keep it private, outside Git and backups of the store.
+
+```sh
+umask 077
+DATA="$(mktemp -d)/studio"
+studio_operator() { node packages/cli/operator.ts "$DATA" "$@"; }
+grant_path() { node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).file'; }
+NORTH=$(studio_operator '{"action":"bootstrap","workspace":"north","actor":"alice","synthetic":true}' | grant_path)
+SOUTH=$(studio_operator '{"action":"bootstrap","workspace":"south","actor":"bob","synthetic":true}' | grant_path)
+studio_operator '{"action":"policy","workspace":"north","classification":"synthetic","enabled":true}' "$NORTH"
+studio_operator '{"action":"policy","workspace":"south","classification":"synthetic","enabled":true}' "$SOUTH"
+studio_operator '{"action":"login","workspace":"north","actor":"alice"}' "$NORTH"
+studio_operator '{"action":"login","workspace":"south","actor":"bob"}' "$SOUTH"
+npm start -- "$DATA"
+```
+
+Open [the preview](http://127.0.0.1:5221). Enter `north`, choose Alice's **login** file and sign in within five minutes. Paste a note, optionally add a file, choose Synthetic and save. Wait for Received and the capture ID. A failed online submission stays in the form for retry with the same ID until discard or navigation. Reloading loses an unsaved form. In Inbox, search for a word, edit tags or annotations and save. Check Dismissed only to restore dismissed items. Select one or more ideas and promote to a new or existing concept. Reload Concepts to check source IDs. Switch or sign out, then open `south` with Bob's login file. His inbox and board start empty.
+
+Signing in again in the same browser profile replaces the previous session. Other signed-in tabs return to sign-in. Unsaved inbox edits survive searches and saves on other cards in the same tab. They disappear on reload, sign-out or session replacement. A conflicting edit leaves your draft visible and preserves the newer saved revision.
+
+Stop with Ctrl+C. Restart with the same absolute data path. Use a fresh login file after logout or expiry. Delete consumed login files. For a disposable demo remove the dedicated temporary directory and its contents after stopping the server.
+
+## Local administration
+
+The bootstrap command creates the first owner's operator file. Only the local operator command uses it. The database holds digests. Every class starts disabled. Synthetic workspaces allow only synthetic intake. The policy tests use synthetic bytes in separate workspaces configured for local and cloud classes. Disabling a class denies new intake and receipt replay. Authorized readers retain local access to existing items. There is no remote write path.
+
+```sh
+studio_operator '{"action":"member","workspace":"north","actor":"sam","role":"editor"}' "$NORTH"
+studio_operator '{"action":"list","workspace":"north"}' "$NORTH"
+SERVICE=$(studio_operator '{"action":"service","workspace":"north","actor":"sam","hours":1,"scopes":["capture","search","promote"]}' "$NORTH" | grant_path)
+```
+
+Owners can set a different member's role to owner, editor, viewer, reviewer or publisher. Use remove to drop membership and credentials. Assigning owner generates a new operator file. Owners and editors may write. The other roles can only read. A service grant requires current membership and each requested scope, and lasts 1–24 hours. Rotate by issuing another grant and revoking the old ID. Use `list` for IDs, members and class policy. Revoke a session, login or service grant with `studio_operator '{"action":"revoke","workspace":"north","id":"ID_FROM_LIST"}' "$NORTH"`. Remove the obsolete file too. Session cookies expire after eight hours. There is no HTTP fixture login.
+
+## REST, CLI and MCP
+
+[OpenAPI 3.1](http://127.0.0.1:5221/v1/openapi.json) describes the running service. Under `/v1/workspaces/{workspace}`, exchange a login grant with POST login, same Origin and X-Studio set to login. GET profile returns the X-CSRF value for same-origin cookie writes including POST logout. The UI also sends X-CSRF on reads after loading the profile. A stale value returns 401 so a tab can detect that its session changed. Service clients send a Bearer grant instead. Each operation ID below is also its scope.
+
+| Operation | Route | Result |
+| --- | --- | --- |
+| capture | POST captures | workspace, actor, captureId, server id, digest and received status |
+| search | GET search?q=word&dismissed=false | count and items from that triage state |
+| read | GET captures/{id} | capture, original descriptors and triage revision |
+| triage | PATCH captures/{id} | updated item after replacing tags, annotation and dismissed with current revision |
+| download | GET originals/{id} | authenticated binary attachment |
+| promote | POST promotions | concept id and revision |
+| board | GET board | concepts with source IDs and strictest linked class |
+
+Use JSON and a Content-Length. For files send multipart/form-data with a JSON string field named metadata and ordered file parts named file. Each descriptor in metadata.files contains format, length in bytes and lowercase SHA-256 digest. The server checks bytes and format signatures without decoding media. Text, JPEG, PNG, WAV, MP3, Ogg, MP4, WebM and PDF use lowercase format names. All files download as opaque attachments. URLs remain text. The caps are four files, 64 MiB each, 128 MiB total, 512 bytes for title, 64 KiB for text and 4 KiB for URL. Up to four simultaneous multipart requests reserve 128 MiB of payload each per workspace. Incomplete requests leave no persistent staging. Startup removes unreferenced originals under the database write lock.
+
+CLI and MCP share three commands. Pass the service file path and loopback port. The CLI takes one JSON argument object on standard input and returns status and result. Optional bytes is an ordered array of base64 strings matching input.files. Start the stdio MCP server with `node packages/mcp/server.ts "$SERVICE" 5221` and use tools/list and tools/call with the same names and arguments.
+
+```sh
+studio_call() { node packages/cli/studio.ts "$SERVICE" 5221 "$1"; }
+echo '{"workspace":"north","input":{"captureId":"memo","classification":"synthetic","text":"paper sail"}}' | studio_call capture_create
+echo '{"workspace":"north","input":{"q":"sail"}}' | studio_call workspace_search
+echo '{"workspace":"north","input":{"requestId":"idea","sources":["SERVER_ID"],"target":{"title":"Sail"}}}' | studio_call concept_promote
+```
+
+Replace SERVER_ID with the returned id. To extend a concept, supply conceptId and revision in target instead of title. Identical captureId or requestId retries by the same workspace and actor return the original result. Changed input and stale revisions return 409. Errors include error and requestId. Status 400 means invalid input, 401 requires authentication, 403 denies access, 404 covers missing and foreign IDs, 413 indicates size and 429 indicates upload capacity.

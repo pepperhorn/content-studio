@@ -1,0 +1,162 @@
+import { randomUUID } from 'node:crypto'
+import { sql } from 'drizzle-orm'
+import type { Store } from '../db/index.ts'
+import { authorized, type Credential, requireIntake, revoke, sha } from './access.ts'
+import { attach, load, verifyFiles } from './originals.ts'
+import {
+  check,
+  type Capture,
+  type Class,
+  type Item,
+  type Promotion,
+  type Receipt,
+  type Triage,
+} from '../contracts/domain.ts'
+
+type Head = { id: string; title: string; classification: Class; revision: number }
+const restriction: Record<Class, number> = { synthetic: 0, cloud: 1, local: 2 }
+function concept(store: Store, w: string, id: string) {
+  const result = store.db.get<Head>(sql`SELECT id,title,classification,revision FROM concepts
+    WHERE workspace=${w} AND id=${id}`)
+  check(result, 404)
+  return result
+}
+function item(store: Store, w: string, id: string): Item {
+  const row = store.db.get<
+    Omit<Item, 'files' | 'tags' | 'dismissed'> & { tags: string; dismissed: number }
+  >(sql`
+    SELECT c.id,c.actor,c.title,c.body AS text,c.url,c.classification,t.revision,t.tags,t.annotation,t.dismissed
+    FROM captures c JOIN triage t ON c.workspace=t.workspace AND c.id=t.capture
+    WHERE c.workspace=${w} AND c.id=${id}`)
+  check(row, 404)
+  const files = store.db.all<
+    Item['files'][number]
+  >(sql`SELECT o.id,o.format,o.length,o.digest,o.classification
+    FROM attachments a JOIN classified_objects o ON o.workspace=a.workspace AND o.id=a.object
+    WHERE a.workspace=${w} AND a.capture=${id} ORDER BY a.position`)
+  return { ...row, tags: JSON.parse(row.tags), dismissed: !!row.dismissed, files }
+}
+function index(store: Store, w: string, id: string) {
+  const c = item(store, w, id)
+  const content = [c.title, c.text, c.url, c.annotation, ...c.tags].join('\n')
+  store.db.run(sql`DELETE FROM inbox WHERE workspace=${w} AND capture=${id}`)
+  store.db.run(sql`INSERT INTO inbox VALUES (${w},${id},${content})`)
+}
+
+export function studio(store: Store, w: string, auth: Credential) {
+  const { db } = store
+  return {
+    profile: () =>
+      authorized(store, auth, w, 'profile', (p) => ({
+        actor: p.actor,
+        workspace: w,
+        role: p.role,
+        expires: p.expires,
+        classes: db
+          .all<{ classification: Class }>(sql`SELECT classification FROM policies
+        WHERE workspace=${w} AND enabled=1`)
+          .map((row) => row.classification),
+      })),
+    logout: () =>
+      authorized(store, auth, w, 'logout', (p) => {
+        revoke(store, w, p.id)
+        return { ok: true }
+      }),
+    preflight: () => authorized(store, auth, w, 'preflight', () => undefined),
+    capture: (input: Capture, bytes: Buffer[]): Receipt =>
+      authorized(store, auth, w, 'capture', ({ actor }) => {
+        const { captureId, classification, title, text, url, files } = input
+        requireIntake(store, w, classification)
+        verifyFiles(files, bytes)
+        const digest = sha(
+          JSON.stringify([
+            title,
+            text,
+            url,
+            classification,
+            files.map((f) => [f.format, f.length, f.digest]),
+          ]),
+        )
+        const prior = db.get<{ id: string; digest: string }>(sql`SELECT id,digest FROM captures
+        WHERE workspace=${w} AND actor=${actor} AND capture_id=${captureId}`)
+        if (prior) check(prior.digest === digest, 409)
+        const id = prior?.id ?? randomUUID()
+        if (!prior) {
+          db.run(sql`INSERT INTO captures VALUES (${w},${id},${actor},${captureId},${classification},
+          ${title},${text},${url},${digest},${store.now()})`)
+          files.forEach((f, i) => {
+            attach(store, w, id, i, f, bytes[i])
+          })
+          db.run(sql`INSERT INTO triage (workspace,capture) VALUES (${w},${id})`)
+          index(store, w, id)
+        }
+        return { workspace: w, actor, captureId, id, digest, status: 'received' as const }
+      }),
+    search: (q: string, dismissed: boolean) =>
+      authorized(store, auth, w, 'search', () => {
+        const match = q.trim()
+          ? sql` AND inbox MATCH ${'"' + q.trim().replaceAll('"', '""') + '"'}`
+          : sql.empty()
+        const hits = db.all<{ capture: string }>(sql`SELECT t.capture FROM triage t
+        JOIN inbox ON t.workspace=inbox.workspace AND t.capture=inbox.capture
+        WHERE t.workspace=${w} AND t.dismissed=${+dismissed}${match} ORDER BY t.rowid DESC`)
+        return { count: hits.length, items: hits.map((row) => item(store, w, row.capture)) }
+      }),
+    read: (id: string) => authorized(store, auth, w, 'read', () => item(store, w, id)),
+    download: (id: string) => authorized(store, auth, w, 'download', () => load(store, w, id)),
+    triage: (id: string, input: Triage) =>
+      authorized(store, auth, w, 'triage', () => {
+        check(item(store, w, id).revision === input.revision, 409)
+        db.run(sql`UPDATE triage SET revision=revision+1, tags=${JSON.stringify(input.tags)},
+        annotation=${input.annotation},dismissed=${+input.dismissed} WHERE workspace=${w} AND capture=${id}`)
+        index(store, w, id)
+        return item(store, w, id)
+      }),
+    promote: (input: Promotion) =>
+      authorized(store, auth, w, 'promote', ({ actor }) => {
+        const { requestId, sources, target } = input
+        const digest = sha(JSON.stringify(input))
+        const prior = db.get<{
+          digest: string
+          concept: string
+          revision: number
+        }>(sql`SELECT digest,concept,revision
+        FROM promotions WHERE workspace=${w} AND actor=${actor} AND request_id=${requestId}`)
+        if (prior) {
+          check(prior.digest === digest, 409)
+          return { id: prior.concept, revision: prior.revision }
+        }
+        const classes = sources.map((id) => item(store, w, id).classification)
+        const existing = 'conceptId' in target ? concept(store, w, target.conceptId) : null
+        if (existing) classes.push(existing.classification)
+        const classification = classes.reduce((a, b) => (restriction[a] >= restriction[b] ? a : b))
+        const id = existing?.id ?? randomUUID()
+        const revision = (existing?.revision ?? 0) + 1
+        if ('conceptId' in target) {
+          check(existing?.revision === target.revision, 409)
+          db.run(sql`UPDATE concepts SET revision=${revision},classification=${classification}
+          WHERE workspace=${w} AND id=${id}`)
+        } else db.run(sql`INSERT INTO concepts VALUES (${w},${id},${target.title},${classification},1)`)
+        for (const source of sources) {
+          db.run(sql`INSERT INTO sources VALUES (${w},${id},${source}) ON CONFLICT DO NOTHING`)
+        }
+        db.run(
+          sql`INSERT INTO promotions VALUES (${w},${actor},${requestId},${digest},${id},${revision})`,
+        )
+        return { id, revision }
+      }),
+    board: () =>
+      authorized(store, auth, w, 'board', () =>
+        db
+          .all<Head>(sql`SELECT id,title,classification,revision
+      FROM concepts WHERE workspace=${w} ORDER BY rowid DESC`)
+          .map((c) => ({
+            ...c,
+            sources: db
+              .all<{ capture: string }>(sql`SELECT capture FROM sources WHERE workspace=${w}
+          AND concept=${c.id} ORDER BY rowid`)
+              .map((row) => row.capture),
+          })),
+      ),
+  }
+}

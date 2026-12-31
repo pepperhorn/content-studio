@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Content Studio · Capture</title>
+
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span aria-hidden="true">◩</span> Content Studio</div>
+      <small>Local preview</small>
+    </header>
+    <main>
+      <form method="post" id="login" class="panel">
+        <small>Workspace access</small>
+        <h1>Open your studio</h1>
+        <p>Use a one-time grant from the local operator. This preview is for synthetic examples only.</p>
+        <label>Workspace<input name="workspace" required maxlength="80" pattern="[a-zA-Z0-9_\-]+" /></label>
+        <label>Login grant file<input name="grant" type="file" accept=".grant" required /></label>
+        <button>Sign in</button>
+      </form>
+      <section id="studio" hidden>
+        <div class="row">
+          <div><small>Workspace</small><strong id="identity"></strong></div>
+          <button id="switch" class="light">Switch or sign out</button>
+        </div>
+        <nav>
+          <button data-tab="capture">Capture</button>
+          <button data-tab="inbox">Inbox</button>
+          <button data-tab="board">Concepts</button>
+        </nav>
+        <form method="post" id="capture" class="panel">
+          <small>Online capture</small>
+          <h1>Save an idea</h1>
+          <label>Title<input name="title" placeholder="Give this idea a name" /></label>
+          <label>Paste a note<textarea name="text" rows="5" placeholder="What caught your attention?"></textarea></label>
+          <label>Reference URL<input name="url" type="url" placeholder="https://" /></label>
+          <label>Upload files<input name="files" type="file" multiple /></label>
+          <p>Up to four files, 64 MiB each and 128 MiB total. Text, JPEG, PNG, PDF, WAV, MP3, Ogg, MP4 or WebM.</p>
+          <label>Classification<select required name="classification"></select></label>
+          <div class="row"><button>Save to inbox</button><button type="reset" class="light">Discard</button></div>
+        </form>
+        <section id="inbox" hidden>
+          <form method="post" id="search" class="panel">
+            <label>Search inbox<input name="q" type="search" /></label>
+            <div class="row"><label><input name="dismissed" type="checkbox" /> Dismissed only</label><button>Search</button></div>
+          </form>
+          <h1 id="total"></h1>
+          <div id="results"></div>
+          <form method="post" id="promote" class="panel">
+            <h2>Promote selected ideas</h2>
+            <label>Destination<select name="destination"></select></label>
+            <label>New concept title<input name="title" required /></label>
+            <button>Promote</button>
+          </form>
+        </section>
+        <section id="board" hidden><h1>Concepts</h1><div id="concepts"></div></section>
+      </section>
+      <output role="status" aria-live="polite"></output>
+    </main>
+    <script>
+      import '../client.ts'
+    </script>
+  </body>
+</html>
+<style is:global>
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body { margin:0; background:#f6f5ee; color:#153d36; font:16px/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
+  header, .row, nav, .brand { display:flex; align-items:center; justify-content:space-between; gap:.6rem }
+  header { border-bottom:1px solid #d6ddd2; padding:1rem max(4%, (100% - 46rem)/2); background:#fffefa }
+  .brand { font-weight:750; letter-spacing:-.04em; font-size:1.18rem }
+  .brand span { color:#c7552a; font-size:1.6rem }
+  main { max-width:42rem; margin:2rem auto 5rem; padding:0 1rem }
+  #login { max-width:28rem; margin:8vh auto }
+  small { font-size:.72rem; font-weight:750; letter-spacing:.11em; text-transform:uppercase; color:#57706c }
+  strong { display:block }
+  nav { border-bottom:1px solid #bfcfc6; margin:1.3rem 0 }
+  nav button { flex:1; color:#57706c; background:transparent; border-radius:0; border-bottom:3px solid transparent; padding:.8rem .2rem }
+  nav button[aria-current] { border-color:#c7552a; color:#153d36 }
+  .panel { padding:clamp(1rem,4vw,2rem); border-radius:1rem; background:#fffefa; border:1px solid #d6ddd2; margin-bottom:1rem; box-shadow:0 4px 12px #193a3105 }
+  h1,h2 { font:normal 2.1rem/1.15 Georgia,serif; letter-spacing:-.03em; margin:.4rem 0 1rem }
+  h2 { font-size:1.6rem }
+  p { white-space:pre-wrap; margin:.45rem 0 1rem; color:#47625b; font-size:.94rem }
+  label { display:block; margin-bottom:.85rem; font-size:.91rem; font-weight:600 }
+  input:not([type=checkbox]), textarea, select { display:block; margin-top:.3rem; width:100%; padding:.7rem; background:white; border:1px solid #b9c8bf; border-radius:.5rem; color:inherit; font:400 1rem system-ui }
+  input[type=checkbox] { accent-color:#156253; width:1rem; height:1rem }
+  button { background:#155d50; color:white; padding:.76rem 1rem; border:0; border-radius:.55rem; font:600 .93rem system-ui; cursor:pointer }
+  button.light { background:#e6eee8; color:#15483d }
+  button:hover { filter:brightness(.91) }
+  button:disabled { opacity:.55; cursor:wait }
+  a { color:#155d50; display:block; margin-bottom:.5rem }
+  output:not(:empty) { pointer-events:none; position:fixed; inset:auto 1rem 1rem; margin:auto; max-width:38rem; border-radius:.7rem; background:#143c34; color:white; padding:.9rem; font-size:.9rem }
+  output[data-error=true] { background:#923810 }
+</style>

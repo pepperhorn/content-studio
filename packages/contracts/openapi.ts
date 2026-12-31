@@ -1,0 +1,124 @@
+import { z } from 'zod'
+import { capture, classification, fileInfo, id, role, promote, triage } from './domain.ts'
+
+const prefix = '/v1/workspaces/{workspace}/'
+const revision = z.int().positive()
+const receipt = z.object({
+  id,
+  workspace: id,
+  actor: id,
+  captureId: id,
+  digest: z.string(),
+  status: z.literal('received'),
+})
+const item = triage.extend({
+  id,
+  actor: id,
+  classification,
+  title: z.string(),
+  text: z.string(),
+  url: z.string(),
+  files: z.array(fileInfo.extend({ id, classification })),
+})
+const concept = z.object({ id, revision, classification, title: z.string(), sources: z.array(id) })
+const json = (schema: z.ZodType) => ({
+  'application/json': { schema: z.toJSONSchema(schema, { io: 'input' }) },
+})
+const parameter = (name: string, location = 'path', schema: z.ZodType = id) => ({
+  name,
+  in: location,
+  required: location === 'path',
+  schema: z.toJSONSchema(schema),
+})
+const session = { session: [] }
+const csrf = { session: [], csrf: [] }
+function endpoint(scope: string, response: z.ZodType, body?: z.ZodType) {
+  const write = body || scope === 'logout'
+  const security =
+    scope === 'login'
+      ? []
+      : scope === 'logout'
+        ? [csrf]
+        : scope === 'profile'
+          ? [session]
+          : [write ? csrf : session, { service: [] }]
+  const parameters = [parameter('workspace')]
+  if (['read', 'triage', 'download'].includes(scope)) parameters.push(parameter('id'))
+  if (scope === 'search')
+    parameters.push(parameter('q', 'query', z.string()), parameter('dismissed', 'query', z.boolean()))
+  const content = body ? json(body) : undefined
+  if (scope === 'capture' && content)
+    Object.assign(content, {
+      'multipart/form-data': {
+        schema: {
+          type: 'object',
+          required: ['metadata'],
+          properties: {
+            metadata: { type: 'string', description: 'JSON capture body with ordered file descriptors' },
+            file: { type: 'array', maxItems: 4, items: { type: 'string', format: 'binary' } },
+          },
+        },
+      },
+    })
+  return {
+    operationId: scope,
+    parameters,
+    security,
+    ...(content ? { requestBody: { required: true, content } } : {}),
+    responses: {
+      '200': {
+        description: 'Success',
+        content:
+          scope === 'download'
+            ? { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } }
+            : json(response),
+      },
+      default: {
+        description:
+          '400 input, 401 identity, 403 access, 404 missing, 409 conflict, 413 size, 429 busy or 500 server failure',
+        content: json(z.object({ error: z.string(), requestId: z.string() })),
+      },
+    },
+  }
+}
+export const openapi = {
+  openapi: '3.1.0',
+  info: {
+    title: 'Content Studio',
+    version: '1.0.0',
+    description:
+      'Operation IDs are service scopes except login, logout and profile. Browser writes require same origin. Login needs X-Studio: login. A successful login replaces the prior cookie session. X-CSRF from profile is required on cookie writes and checked when supplied on reads. A stale value returns 401.',
+  },
+  components: {
+    securitySchemes: {
+      session: { type: 'apiKey', in: 'cookie', name: 'studio_session' },
+      csrf: { type: 'apiKey', in: 'header', name: 'X-CSRF' },
+      service: { type: 'http', scheme: 'bearer' },
+    },
+  },
+  paths: {
+    [prefix + 'login']: {
+      post: endpoint('login', z.object({ id, expires: z.int() }), z.object({ grant: z.string() })),
+    },
+    [prefix + 'profile']: {
+      get: endpoint(
+        'profile',
+        z.object({
+          actor: id,
+          workspace: id,
+          role,
+          expires: z.int(),
+          classes: z.array(classification),
+          csrf: z.string(),
+        }),
+      ),
+    },
+    [prefix + 'logout']: { post: endpoint('logout', z.object({ ok: z.boolean() })) },
+    [prefix + 'captures']: { post: endpoint('capture', receipt, capture) },
+    [prefix + 'captures/{id}']: { get: endpoint('read', item), patch: endpoint('triage', item, triage) },
+    [prefix + 'originals/{id}']: { get: endpoint('download', z.string()) },
+    [prefix + 'search']: { get: endpoint('search', z.object({ count: z.int(), items: z.array(item) })) },
+    [prefix + 'promotions']: { post: endpoint('promote', z.object({ id, revision }), promote) },
+    [prefix + 'board']: { get: endpoint('board', z.array(concept)) },
+  },
+}
