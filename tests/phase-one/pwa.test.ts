@@ -471,3 +471,73 @@ test('must-not-break: offline sign-out hides the queue through reload and reconn
   assert.deepEqual(await pending(page), [])
   assert.equal((await alice.request('search')).count, 1)
 })
+
+test('share review rejects oversized decoded fields before displaying a draft', async (t) => {
+  const { page, alice, button, signIn } = await mobilePreview(t, true)
+  await signIn(alice)
+  for (const [text, title, url] of [
+    ['', 'é'.repeat(257), ''],
+    ['s'.repeat(65537), '', ''],
+    ['', '', 'https://example.invalid/' + 'a'.repeat(4096)],
+  ]) {
+    await postShare(page, text, title, false, url)
+    await page.waitForLoadState()
+    await page.locator('#studio').waitFor()
+    await page.locator('#intake:not([inert])').waitFor()
+    assert.equal(await button('Confirm share').count(), 0)
+    await page.getByText(/share again/).waitFor()
+    assert.deepEqual(await pending(page), [])
+  }
+})
+
+// Executed in the installed worker, where the browser constructs the multipart boundary.
+type ShareBody = Pick<Request, 'headers' | 'body'>
+declare function readShare(request: ShareBody, limit?: number): Promise<FormData>
+test('worker accepts headerless shares and bounds declared and streamed bytes before decoding', async (t) => {
+  const { page } = await mobilePreview(t, true)
+  const worker = page.context().serviceWorkers()[0]
+  const results = await worker.evaluate(async () => {
+    const form = new FormData()
+    form.append('title', 'é'.repeat(256))
+    form.append('text', 'Shared note')
+    form.append('files', new File(['fixture'], 'example.txt'))
+    const request = () =>
+      new Request(new URL('/share', self.location.href), { method: 'POST', body: form })
+    const valid = request()
+    const raw = new Uint8Array(await valid.arrayBuffer())
+    const body = new ReadableStream<Uint8Array<ArrayBuffer>>({
+      start(controller) {
+        for (let i = 0; i < raw.length; i += 7) controller.enqueue(raw.slice(i, i + 7))
+        controller.close()
+      },
+    })
+    const data = await readShare({ headers: valid.headers, body })
+    const declared = request()
+    // Browser Request headers may filter Content-Length. Use a detached Headers fixture.
+    const headers = new Headers(declared.headers)
+    headers.set('content-length', String(129 * 1024 ** 2 + 1))
+    const oversized = { headers, body: declared.body }
+    const failure = async (req: ShareBody, limit?: number) => {
+      try {
+        await readShare(req, limit)
+        return 'accepted'
+      } catch (e) {
+        return (e as Error).message
+      }
+    }
+    return [
+      valid.headers.has('content-length'),
+      data.get('text'),
+      (data.get('files') as File).name,
+      await failure(oversized),
+      await failure(request(), 128),
+    ]
+  })
+  assert.deepEqual(results, [
+    false,
+    'Shared note',
+    'example.txt',
+    'Share too large',
+    'Share too large',
+  ])
+})

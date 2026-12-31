@@ -1,3 +1,7 @@
+import { readdirSync, readFileSync, existsSync, truncateSync } from 'node:fs'
+import { join } from 'node:path'
+import { studio } from '../../packages/core/studio.ts'
+import { capture } from '../../packages/contracts/domain.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { sql } from 'drizzle-orm'
@@ -122,8 +126,133 @@ test('failed verification exposes no original and expiry reclaims actual chunk b
   assert.equal((await a.request('search')).count, 0)
   assert.equal(app.store.db.all(sql`SELECT 1 FROM objects`).length, 0)
   assert.equal(app.store.db.all(sql`SELECT 1 FROM chunks`).length, 1)
+  const staging = join(app.dir, 'staging', a.w)
+  assert.equal(readdirSync(staging).length, 1)
   app.advance(24 * 3600000)
   await app.restart()
+  assert.deepEqual(readdirSync(staging), [])
   assert.equal(app.store.db.all(sql`SELECT 1 FROM chunks`).length, 0)
   assert.deepEqual((await a.request('uploads', input, 200, a.grant('service').value)).next, [0])
+})
+
+test('resumable chunk schema has no payload columns', async (t) => {
+  const { store } = await fixture(t)
+  const columns = store.db.all<{ name: string; type: string }>(sql`PRAGMA table_info(chunks)`)
+  assert.deepEqual(
+    columns.filter((c) => c.type === 'BLOB'),
+    [],
+  )
+  assert.ok(columns.some((c) => c.name === 'length'))
+})
+
+test('file staging survives failed writes and rollback, then publishes exactly one verified original', async (t) => {
+  const app = await fixture(t)
+  const a = app.workspace('north', 'alice')
+  const service = () => studio(app.store, a.w, { kind: 'service', value: a.auth.value })
+  const bytes = Buffer.concat([Buffer.alloc(MiB, 65), Buffer.from('last slice')])
+  const input = capture.parse({ ...sample(), files: [file(bytes)] })
+  const { digest } = service().beginUpload(input)
+  const key = { captureId: input.captureId, digest }
+  function send(sequence: number) {
+    const part = bytes.subarray(sequence * MiB, (sequence + 1) * MiB)
+    return service().uploadChunk({ ...key, file: 0, sequence, chunkDigest: sha(part) }, part)
+  }
+  const root = join(app.dir, 'staging', a.w)
+  const originals = join(app.dir, 'originals', a.w)
+  send(0)
+  const path = join(root, readdirSync(root)[0], '0')
+  assert.deepEqual(readFileSync(path), bytes.subarray(0, MiB))
+  const abort = (table: string) =>
+    app.store.db.$client.exec(`CREATE TEMP TRIGGER interrupt BEFORE INSERT ON ${table}
+    BEGIN SELECT RAISE(ABORT,'fixture interruption'); END`)
+  const interrupted = (error: Error) =>
+    error.cause instanceof Error && error.cause.message === 'fixture interruption'
+  abort('chunks')
+  assert.throws(() => send(1), interrupted)
+  assert.deepEqual(readFileSync(path), bytes)
+  await app.restart()
+  assert.deepEqual(service().beginUpload(input), { status: 'pending', digest, next: [1] })
+  send(1)
+  assert.deepEqual(readFileSync(path), bytes)
+  for (const suffix of ['', '-wal']) {
+    const dbPath = join(app.dir, 'studio.sqlite' + suffix)
+    if (existsSync(dbPath))
+      assert.equal(readFileSync(dbPath).includes(bytes.subarray(0, 4096)), false)
+  }
+  abort('triage')
+  await assert.rejects(service().finalizeUpload(key), interrupted)
+  assert.equal(service().search('', false).count, 0)
+  assert.equal(readdirSync(originals).length, 1)
+  await app.restart()
+  assert.deepEqual(readdirSync(originals), [])
+  assert.deepEqual(readFileSync(path), bytes)
+  const [receipt, replay] = await Promise.all([
+    service().finalizeUpload(key),
+    service().finalizeUpload(key),
+  ])
+  assert.deepEqual(receipt, replay)
+  assert.deepEqual(readdirSync(root), [])
+  await app.restart()
+  assert.deepEqual(await service().finalizeUpload(key), receipt)
+  const original = service().read(receipt.id).files[0]
+  assert.deepEqual(readdirSync(originals), [original.id])
+  assert.deepEqual(service().download(original.id), bytes)
+  const again = { ...input, captureId: 'same-file' }
+  const other = service().beginUpload(again)
+  for (const sequence of [0, 1]) {
+    const part = bytes.subarray(sequence * MiB, (sequence + 1) * MiB)
+    service().uploadChunk(
+      {
+        captureId: again.captureId,
+        digest: other.digest,
+        file: 0,
+        sequence,
+        chunkDigest: sha(part),
+      },
+      part,
+    )
+  }
+  await service().finalizeUpload({ captureId: again.captureId, digest: other.digest })
+  assert.deepEqual(readdirSync(originals), [original.id])
+  assert.deepEqual(service().download(original.id), bytes)
+})
+
+test('finalize rechecks authorization and generation after file verification, and recovers missing bytes', async (t) => {
+  const app = await fixture(t)
+  const a = app.workspace('north', 'alice')
+  const service = studio(app.store, a.w, { kind: 'service', value: a.auth.value })
+  const bytes = Buffer.from('note')
+  const input = capture.parse({ ...sample(), files: [file(bytes)] })
+  const { digest } = service.beginUpload(input)
+  const key = { captureId: input.captureId, digest }
+  const send = () =>
+    service.uploadChunk({ ...key, file: 0, sequence: 0, chunkDigest: sha(bytes) }, bytes)
+  send()
+  const pending = service.finalizeUpload(key)
+  assert.equal(app.store.db.$client.inTransaction, false)
+  a.admin({ action: 'policy', classification: 'synthetic', enabled: false })
+  await assert.rejects(pending, { status: 403 })
+  a.admin({ action: 'policy', classification: 'synthetic', enabled: true })
+  const changed = service.finalizeUpload(key)
+  app.store.db.run(sql`UPDATE chunks SET digest=${sha('changed')}`)
+  await assert.rejects(changed, { status: 409 })
+  app.store.db.run(sql`UPDATE chunks SET digest=${sha(bytes)}`)
+  const stale = service.finalizeUpload(key)
+  app.store.db.run(sql`UPDATE uploads SET touched=0`)
+  service.beginUpload(input)
+  send()
+  await assert.rejects(stale, { status: 409 })
+  assert.equal(service.search('', false).count, 0)
+  const root = join(app.dir, 'staging', a.w)
+  const { generation } =
+    app.store.db.get<{ generation: string }>(sql`SELECT generation FROM uploads`) ?? {}
+  assert.ok(generation)
+  truncateSync(join(root, generation, '0'), 1)
+  await assert.rejects(service.finalizeUpload(key), { status: 409 })
+  assert.deepEqual(service.beginUpload(input), { status: 'pending', digest, next: [0] })
+  send()
+  const result = await service.finalizeUpload(key)
+  assert.equal(result.status, 'received')
+  await app.restart()
+  assert.deepEqual(readdirSync(root), [])
 })

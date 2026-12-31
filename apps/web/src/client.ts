@@ -67,6 +67,7 @@ const sessionChanges = new BroadcastChannel('studio-session')
 function resetSession() {
   find('#studio').hidden = true
   sessionRequests.abort()
+  captureId = crypto.randomUUID()
   recording?.reset(true)
   find('#pending').replaceChildren()
   find('#results').replaceChildren()
@@ -476,15 +477,8 @@ submit(capture, async (data) => {
   report('Received · ' + result.id)
 })
 async function start() {
-  if (signedOut()) {
+  if (signedOut() || !workspace || !/^[a-zA-Z0-9_-]{1,80}$/.test(workspace)) {
     finishSignOut()
-    if (shareId) {
-      void takeShare(shareId)
-      notice(fallback)
-    }
-    return
-  }
-  if (!workspace || !/^[a-zA-Z0-9_-]{1,80}$/.test(workspace)) {
     if (shareId) {
       void takeShare(shareId)
       notice(fallback)

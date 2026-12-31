@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { hasPrefix, appendChunk, type Chunk, type Snapshot } from './staging.ts'
 import { sql } from 'drizzle-orm'
 import {
   canonical,
@@ -47,14 +49,14 @@ export function uploads(store: Store, w: string, actor: string) {
     return { workspace: w, actor, captureId, id: row.id, digest, status: 'received' }
   }
   function staged({ captureId, digest }: UploadKey) {
-    const row = db.get<{ digest: string; metadata: string }>(
-      sql`SELECT digest,metadata FROM uploads WHERE ${key(captureId)}`,
+    const row = db.get<{ generation: string; digest: string; metadata: string }>(
+      sql`SELECT generation,digest,metadata FROM uploads WHERE ${key(captureId)}`,
     )
     if (!row) return
     check(row.digest === digest, 409)
     db.run(sql`UPDATE uploads SET touched=${store.now()} WHERE ${key(captureId)}`)
     const input: Capture = JSON.parse(row.metadata)
-    return input
+    return { input, generation: row.generation }
   }
   function next(captureId: string, file: number) {
     return (
@@ -81,21 +83,31 @@ export function uploads(store: Store, w: string, actor: string) {
       const k = { captureId, digest }
       const received = prior(k)
       if (received) return received
-      if (!staged(k)) {
-        const metadata = JSON.stringify(input)
-        const reserved = files.reduce((n, f) => n + f.length, Buffer.byteLength(metadata))
-        capacity(store, w, reserved)
-        db.run(
-          sql`INSERT INTO uploads VALUES (${w},${actor},${captureId},${digest},${metadata},${reserved},${store.now()})`,
+      const stage = staged(k)
+      if (stage) {
+        const positions = files.map((_, file) => next(captureId, file))
+        if (
+          positions.every((n, file) =>
+            hasPrefix(store, w, stage.generation, file, Math.min(n * MiB, files[file].length)),
+          )
         )
+          return { status: 'pending', digest, next: positions }
+        db.run(sql`DELETE FROM uploads WHERE ${key(captureId)}`)
       }
-      return { status: 'pending', digest, next: files.map((_, file) => next(captureId, file)) }
+      const metadata = JSON.stringify(input)
+      const reserved = files.reduce((n, f) => n + f.length, Buffer.byteLength(metadata))
+      capacity(store, w, reserved)
+      db.run(
+        sql`INSERT INTO uploads VALUES (${w},${actor},${captureId},${randomUUID()},${digest},${metadata},${reserved},${store.now()})`,
+      )
+      return { status: 'pending', digest, next: files.map(() => 0) }
     },
     chunk(k: ChunkKey, bytes: Buffer) {
       synthetic()
       const { captureId, file, sequence, chunkDigest } = k
-      const input = staged(k)
-      check(input, 404)
+      const stage = staged(k)
+      check(stage, 404)
+      const { input, generation } = stage
       const descriptor = input.files[file]
       check(
         descriptor &&
@@ -106,8 +118,9 @@ export function uploads(store: Store, w: string, actor: string) {
       const position = next(captureId, file)
       check(sequence <= position, 409)
       if (sequence === position) {
+        appendChunk(store, w, generation, file, sequence, bytes)
         db.run(
-          sql`INSERT INTO chunks VALUES (${w},${actor},${captureId},${file},${sequence},${chunkDigest},${bytes})`,
+          sql`INSERT INTO chunks VALUES (${w},${actor},${captureId},${file},${sequence},${chunkDigest},${bytes.length})`,
         )
       } else {
         check(
@@ -119,20 +132,23 @@ export function uploads(store: Store, w: string, actor: string) {
       }
       return { next: Math.max(position, sequence + 1) }
     },
-    finalize(k: UploadKey, commit: (input: Capture, bytes: Buffer[]) => Receipt) {
+    snapshot(k: UploadKey): Snapshot | Receipt {
       synthetic()
       const received = prior(k)
       if (received) return received
-      const input = staged(k)
-      check(input, 404)
-      const bytes = input.files.map((f, file) => {
-        const rows = db.all<{ bytes: Buffer }>(
-          sql`SELECT bytes FROM chunks WHERE ${key(k.captureId)} AND file=${file} ORDER BY sequence`,
+      const stage = staged(k)
+      check(stage, 404)
+      const chunks = stage.input.files.map((f, file) => {
+        const rows = db.all<Chunk>(
+          sql`SELECT sequence,length,digest FROM chunks WHERE ${key(k.captureId)} AND file=${file} ORDER BY sequence`,
         )
-        check(rows.length === Math.ceil(f.length / MiB), 409)
-        return Buffer.concat(rows.map((row) => row.bytes))
+        check(
+          rows.length === Math.ceil(f.length / MiB) && rows.every((r, i) => r.sequence === i),
+          409,
+        )
+        return rows
       })
-      return commit(input, bytes)
+      return { ...stage, chunks }
     },
   }
 }

@@ -1,3 +1,4 @@
+import { removeStage, stamp, verifyStage } from './staging.ts'
 import { uploads } from './uploads.ts'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
@@ -60,10 +61,8 @@ function index(store: Store, w: string, id: string) {
 
 export function studio(store: Store, w: string, auth: Credential) {
   const { db } = store
-  function commit(actor: string, input: Capture, bytes: Buffer[]): Receipt {
+  function commit(actor: string, input: Capture, sources: (Buffer | string)[]): Receipt {
     const { captureId, classification, title, text, url, files, trim } = input
-    requireIntake(store, w, classification)
-    verifyFiles(files, bytes)
     const digest = sha(canonical(input))
     const pending = uploads(store, w, actor)
     const key = { captureId, digest }
@@ -74,7 +73,7 @@ export function studio(store: Store, w: string, auth: Credential) {
     db.run(sql`INSERT INTO captures (workspace,id,actor,capture_id,classification,title,body,url,digest,received,trim)
       VALUES (${w},${id},${actor},${captureId},${classification},${title},${text},${url},${digest},${store.now()},${trim ? JSON.stringify(trim) : null})`)
     files.forEach((f, i) => {
-      attach(store, w, id, i, f, bytes[i])
+      attach(store, w, id, i, f, sources[i])
     })
     db.run(sql`INSERT INTO triage (workspace,capture) VALUES (${w},${id})`)
     index(store, w, id)
@@ -99,17 +98,55 @@ export function studio(store: Store, w: string, auth: Credential) {
       }),
     preflight: () => authorized(store, auth, w, 'preflight', () => undefined),
     capture: (input: Capture, bytes: Buffer[]) =>
-      authorized(store, auth, w, 'capture', ({ actor }) => commit(actor, input, bytes)),
+      authorized(store, auth, w, 'capture', ({ actor }) => {
+        requireIntake(store, w, input.classification)
+        verifyFiles(input.files, bytes)
+        return commit(actor, input, bytes)
+      }),
     beginUpload: (input: Capture) =>
       authorized(store, auth, w, 'capture', ({ actor }) => uploads(store, w, actor).begin(input)),
     uploadChunk: (key: ChunkKey, bytes: Buffer) =>
       authorized(store, auth, w, 'capture', ({ actor }) =>
         uploads(store, w, actor).chunk(key, bytes),
       ),
-    finalizeUpload: (key: UploadKey) =>
-      authorized(store, auth, w, 'capture', ({ actor }) =>
-        uploads(store, w, actor).finalize(key, (input, bytes) => commit(actor, input, bytes)),
-      ),
+    async finalizeUpload(key: UploadKey): Promise<Receipt> {
+      const start = authorized(store, auth, w, 'preflight', ({ actor }) => ({
+        actor,
+        plan: uploads(store, w, actor).snapshot(key),
+      }))
+      const { plan } = start
+      if ('status' in plan) return plan
+      const verified = await verifyStage(store, w, plan)
+      const result = authorized(store, auth, w, 'capture', ({ actor }) => {
+        check(actor === start.actor, 403)
+        const pending = uploads(store, w, actor)
+        const current = pending.snapshot(key)
+        if ('status' in current) return current
+        check(
+          current.generation === plan.generation &&
+            JSON.stringify(current.chunks) === JSON.stringify(plan.chunks),
+          409,
+        )
+        check(
+          current.input.classification === 'synthetic' &&
+            sha(canonical(current.input)) === key.digest,
+          409,
+        )
+        if (!verified || verified.some((file) => stamp(file.path) !== file.stamp)) {
+          pending.clear(key)
+          return
+        }
+        return commit(
+          actor,
+          current.input,
+          verified.map((file) => file.path),
+        )
+      })
+      // Cleanup follows commit. Startup and periodic recovery handle a crash here.
+      removeStage(store, w, plan.generation)
+      check(result, 409)
+      return result
+    },
     search: (q: string, dismissed: boolean) =>
       authorized(store, auth, w, 'search', () => {
         const match = q.trim()

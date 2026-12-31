@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { randomUUID } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { z } from 'zod'
+import { sweepStaging } from '../../packages/core/staging.ts'
 import { expireUploads } from '../../packages/core/uploads.ts'
 import {
   chunkKey,
@@ -147,6 +148,7 @@ function worker() {
 export async function preview(store: Store) {
   recover(store)
   expireUploads(store)
+  sweepStaging(store)
   const { handler } = await import(new URL('./dist/server/entry.mjs', import.meta.url).href)
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store')
@@ -204,6 +206,7 @@ export async function preview(store: Store) {
   const cleanup = setInterval(() => {
     try {
       expireUploads(store)
+      sweepStaging(store)
     } catch {
       console.warn('Staging cleanup failed. Retrying in one minute.')
     }

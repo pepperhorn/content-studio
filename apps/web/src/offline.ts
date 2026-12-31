@@ -4,6 +4,7 @@ import { eligible, queue, type Profile, type RequestStudio, type Row } from './q
 const binding = 'studio-offline'
 const current = 'studio-workspace'
 const barrier = 'studio-signout'
+const revoked = ':revoked'
 export function signedOut() {
   try {
     return localStorage.getItem(barrier)
@@ -33,7 +34,7 @@ export function changeSession(work: () => Promise<void>) {
 export function revokeOnReconnect() {
   return changeSession(async () => {
     const w = signedOut()
-    if (!w || w === '.' || !navigator.onLine) return
+    if (!w || w === revoked || !navigator.onLine) return
     const path = '/v1/workspaces/' + encodeURIComponent(w) + '/'
     const response = await fetch(path + 'profile')
     if (response.ok) {
@@ -42,7 +43,7 @@ export function revokeOnReconnect() {
       const result = await fetch(path + 'logout', { method: 'POST', headers: { 'X-CSRF': csrf } })
       if (!result.ok && result.status !== 401) return
     } else if (response.status !== 401) return
-    if (signedOut() === w) localStorage.setItem(barrier, '.')
+    if (signedOut() === w) localStorage.setItem(barrier, revoked)
   })
 }
 export function lastWorkspace() {

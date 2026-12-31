@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import {
   closeSync,
   fsyncSync,
+  linkSync,
   mkdirSync,
   openSync,
   readFileSync,
@@ -32,7 +33,9 @@ function matches(format: FileInfo['format'], bytes: Buffer) {
     case 'ogg':
       return n >= 27 && at('OggS\x00') && n >= 27 + bytes[26]
     case 'wav':
-      return n >= 44 && at('RIFF') && bytes.readUInt32LE(4) + 8 === n && at('WAVE', 8) && at('fmt ', 12)
+      return (
+        n >= 44 && at('RIFF') && bytes.readUInt32LE(4) + 8 === n && at('WAVE', 8) && at('fmt ', 12)
+      )
     case 'mp3': {
       let i = 0
       if (at('ID3') && n >= 10) i = 10 + bytes.subarray(6, 10).reduce((v, b) => 128 * v + b, 0)
@@ -51,7 +54,7 @@ export function verifyFiles(files: FileInfo[], bytes: Buffer[]) {
   })
 }
 
-function syncDir(dir: string) {
+export function syncDir(dir: string) {
   const fd = openSync(dir, 'r')
   try {
     fsyncSync(fd)
@@ -76,7 +79,7 @@ export function attach(
   capture: string,
   position: number,
   file: FileInfo,
-  bytes: Buffer,
+  source: Buffer | string,
 ) {
   const prior = store.db.get<{ id: string; format: string }>(
     sql`SELECT id,format FROM objects WHERE workspace=${w} AND digest=${file.digest}`,
@@ -84,11 +87,12 @@ export function attach(
   const id = prior?.id ?? randomUUID()
   if (prior) {
     check(prior.format === file.format)
-    load(store, w, id)
+    if (Buffer.isBuffer(source)) load(store, w, id)
   } else {
     const dir = path(store, w)
     mkdirSync(dir, { recursive: true, mode: 0o700 })
-    writeFileSync(join(dir, id), bytes, { flag: 'wx', flush: true, mode: 0o600 })
+    if (typeof source === 'string') linkSync(source, join(dir, id))
+    else writeFileSync(join(dir, id), source, { flag: 'wx', flush: true, mode: 0o600 })
     syncDir(dir)
     syncDir(join(store.dir, 'originals'))
     syncDir(store.dir)
