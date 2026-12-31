@@ -1,7 +1,11 @@
 # Phase 0 local runtime spike
 
-- **Status** — Approved for a draft PR
-- **Autonomy** — gated
+- **Status:** approved
+- **Ledger:** 0001 · **Plan:** [Phase 0 plan](../plans/0001-phase-zero.md)
+- **Author:** lead · **Date:** 2026-12-31
+- **Autonomy:** gated
+
+Approval covers a draft PR.
 
 The first implementation change verifies the local runtime described in [the product spec](../SPEC.md) and [phase 0 of the delivery plan](../IMPLEMENTATION.md).
 
