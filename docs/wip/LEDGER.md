@@ -15,7 +15,7 @@ Next ID: 0003
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 
-| 0002 | Phase 1 secure capture and archive | proposed | review 0002-specreview-r2 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | | | 2026-12-31 |
+| 0002 | Phase 1 secure capture and archive | proposed | lead: resolve second review findings | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | | | 2026-12-31 |
 
 ## Done / closed
 
@@ -41,6 +41,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002 — Spec review: REVISE, reviewer Anthropic, spec blob c387b479c57d1aceb0fbe430c24746d3fbf140a9. R2a-1 through R2a-6 remaining: inherited policy, explicit class enforcement, expiry, committed receipts, successful share cases and offline verifier. R2a-7 through R2a-11 accepted as clarifications. Worktree /home/t3box/.t3/worktrees/content-studio/t3-e603e923-e94d1bb4598dbf3a on t3/0002-confirm-capture-and-restore-spec.
 2026-12-31 0002 — Revised spec 65c26827bbda45efa3e645e2dd3e517e1b7ebc7e blob c387b479c57d1aceb0fbe430c24746d3fbf140a9. Synthetic-only offline staging, private preview gated, defined capture and recovery contracts. Anthropic Claude Sonnet 5.6 review task node:delegated-task:command%3Amcp%3Af73682c7-6940-45cd-9333-1b19e19b83fb%3Adelegate-task%3A0002-specreview-r2 thread thread:delegated-task:command%3Amcp%3Af73682c7-6940-45cd-9333-1b19e19b83fb%3Adelegate-task%3A0002-specreview-r2.
 2026-12-31 0002 — Spec review: REVISE, reviewer Anthropic, spec blob aec5d00b17eb22971417b6d126befd7ee9765285. Review findings concern data classes, share staging, retry scope, limits, restore, private access, parity, worker states, isolation, boundaries and quality gates. Worktree /home/t3box/.t3/worktrees/content-studio/t3-939b174e-57f9850f78758366 on t3/0002-review-secure-capture-and-archive.
 2026-12-31 0002 — User asked to continue Phase 1 until the next private demo is ready to test. Spec draft 19c3c1be5d4c9b84dcad4cb23e57eab88892afa5 blob aec5d00b17eb22971417b6d126befd7ee9765285. Independent spec review Anthropic Claude Sonnet 5.6 task node:delegated-task:command%3Amcp%3Af73682c7-6940-45cd-9333-1b19e19b83fb%3Adelegate-task%3A0002-specreview-r1 thread thread:delegated-task:command%3Amcp%3Af73682c7-6940-45cd-9333-1b19e19b83fb%3Adelegate-task%3A0002-specreview-r1.
