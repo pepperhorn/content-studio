@@ -14,7 +14,7 @@ Next ID: 0002
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-| 0001 | Phase 0 local runtime spike | planned | lead: request review of revised plan | gated | codex/gpt-6.3-astra | | | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | | 2026-12-31 |
+| 0001 | Phase 0 local runtime spike | planned | review 0001-planreview-r3-a, 0001-planreview-r3-b | gated | codex/gpt-6.3-astra | | | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | | 2026-12-31 |
 
 ## Done / closed
 
@@ -39,6 +39,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0001 — Plan commit e43e94e4ef8aa725a177d8468b174fe1be1dd57c, blob a7b7ac94ad7cef6626ca1d77f68013eeb7ccc650. Seat a Anthropic claude-sonnet-5-6 task node:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-planreview-r3-a thread thread:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-planreview-r3-a. Seat b Alibaba qwen4-max task node:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-planreview-r3-b thread thread:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-planreview-r3-b.
 2026-12-31 0001 — Plan review r2-b Alibaba Qwen4 Max APPROVED on 849eb5a612e2f941a9932c8093196dc28da5f63e and blob 1dc6a20264c8ed8093110a521a2ffb84a838749f. Independently reproduced the preliminary archive. Update base metadata and distinguish preliminary proof from T1. Worktree /home/t3box/.t3/worktrees/content-studio/t3-3571671b-ee4967106048b044 on t3/0001-independent-revised-plan-review.
 2026-12-31 0001 — Plan review r2-a Anthropic Sonnet 5.6 REVISE on 849eb5a612e2f941a9932c8093196dc28da5f63e and blob 1dc6a20264c8ed8093110a521a2ffb84a838749f. Original blockers resolved. R2a-1 restore the explicit Drizzle requirement. R2a-2 assert HTTP 200 content for each authorized fixture. R2a-3 record versions and cleanup. Worktree /home/t3box/.t3/worktrees/content-studio/t3-3fc37c6f-a237afa4c74c0ded on t3/0001-revised-plan-review.
 2026-12-31 0001 — Revised plan commit 849eb5a612e2f941a9932c8093196dc28da5f63e, blob 1dc6a20264c8ed8093110a521a2ffb84a838749f. Seat a Anthropic claude-sonnet-5-6 task node:delegated-task:command%3Amcp%3A36c305ac-1446-4308-948f-ec06799be7fe%3Adelegate-task%3A0001-planreview-r2-a thread thread:delegated-task:command%3Amcp%3A36c305ac-1446-4308-948f-ec06799be7fe%3Adelegate-task%3A0001-planreview-r2-a. Seat b Alibaba qwen4-max task node:delegated-task:command%3Amcp%3A36c305ac-1446-4308-948f-ec06799be7fe%3Adelegate-task%3A0001-planreview-r2-b thread thread:delegated-task:command%3Amcp%3A36c305ac-1446-4308-948f-ec06799be7fe%3Adelegate-task%3A0001-planreview-r2-b.
