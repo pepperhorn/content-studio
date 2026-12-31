@@ -15,7 +15,7 @@ Next ID: 0003
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 
-| 0002 | Phase 1 secure capture and archive | proposed | review 0002-specreview-r1 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | | | 2026-12-31 |
+| 0002 | Phase 1 secure capture and archive | proposed | lead: revise spec | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | | | 2026-12-31 |
 
 ## Done / closed
 
@@ -41,6 +41,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002 — Spec review: REVISE, reviewer Anthropic, spec blob aec5d00b17eb22971417b6d126befd7ee9765285. Review findings concern data classes, share staging, retry scope, limits, restore, private access, parity, worker states, isolation, boundaries and quality gates. Worktree /home/t3box/.t3/worktrees/content-studio/t3-939b174e-57f9850f78758366 on t3/0002-review-secure-capture-and-archive.
 2026-12-31 0002 — User asked to continue Phase 1 until the next private demo is ready to test. Spec draft 19c3c1be5d4c9b84dcad4cb23e57eab88892afa5 blob aec5d00b17eb22971417b6d126befd7ee9765285. Independent spec review Anthropic Claude Sonnet 5.6 task node:delegated-task:command%3Amcp%3Af73682c7-6940-45cd-9333-1b19e19b83fb%3Adelegate-task%3A0002-specreview-r1 thread thread:delegated-task:command%3Amcp%3Af73682c7-6940-45cd-9333-1b19e19b83fb%3Adelegate-task%3A0002-specreview-r1.
 2026-12-31 0001 ready→closed — PR #1 https://github.com/pepperhorn/content-studio/pull/1 merged at f814ee25b869389356b2e603fb413127a7768933. Required hosted Phase 0 build and test passed. Candidate merged into f545b60 and main f814ee2 both passed cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test. No worktrees kept. This verifies the local runtime, with no live deployment verification. GBrain: projects/content-studio/outcomes/0001-phase-zero
 2026-12-31 0001 in-review→ready — Hosted Phase 0 build and test passed. Gate outcome human, low risk, 292 lines, targeted tests, protected CI and dependencies, merge deploys. Approval and exact checks/local verify policy requested for the current revision.
