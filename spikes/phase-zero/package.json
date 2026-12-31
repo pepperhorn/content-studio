@@ -1,0 +1,17 @@
+{
+  "name": "content-studio-phase-zero",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "ASTRO_TELEMETRY_DISABLED=1 astro build && node test.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "11.2.3",
+    "astro": "7.5.5",
+    "better-sqlite3": "13.2.0",
+    "drizzle-orm": "0.45.4"
+  },
+  "engines": {
+    "node": "26.13.1"
+  },
+  "private": true
+}
