@@ -17,7 +17,7 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
-| 0002-t3 | Recoverable archive, worker and demo readiness | in-review | lead: dispatch two independent reviews | gated | codex/gpt-6.3-astra | orch/0002-t3-archive-restore | https://github.com/pepperhorn/content-studio/pull/4 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t3-archive-restore--lead-to-impl.md | 2026-12-31 |
+| 0002-t3 | Recoverable archive, worker and demo readiness | in-review | review 0002-t3-review-r1-a and 0002-t3-review-r1-b; ci | gated | codex/gpt-6.3-astra | orch/0002-t3-archive-restore | https://github.com/pepperhorn/content-studio/pull/4 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t3-archive-restore--lead-to-impl.md | 2026-12-31 |
 
 ## Done / closed
 
@@ -64,6 +64,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002-t3 — Gate size 1044; two full high-tier reviews on 789edc783598451343bb516268efb94ed776f199. Sonnet 5.6 high Anthropic, task node:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-review-r1-a, thread thread:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-review-r1-a. Qwen4 Max Alibaba, task node:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-review-r1-b, thread thread:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-review-r1-b.
 2026-12-31 0002-t3 dispatched→in-review — Astra returned synthetic implementation at 789edc783598451343bb516268efb94ed776f199. Same-repo draft PR; combined local suites passed including 43 Phase 1 tests. Worker, archive, backup and clean restore fixture proof recorded. Phase 1 hosted check running.
 2026-12-31 0002 — T2 closed after verified merge, T3 implementing.
 2026-12-31 0002-t3 planned→dispatched — Implementation dispatched after verified T2 merge. Astra high (gpt-6.3-astra, OpenAI), high review tier. Task node:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-impl-r1, thread thread:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-impl-r1; worktree /home/t3box/.t3/worktrees/content-studio/t3-ba944719-2a14ad6b87fe7074, started on t3/0002-t3-implement-workspace-archive-and. Synthetic worker, archive, encrypted backup and clean restore. Dev fixture only; private intake follows AC2 and AC9.
