@@ -14,7 +14,7 @@ Next ID: 0002
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-| 0001 | Phase 0 local runtime spike | planned | lead: delegate | gated | codex/gpt-6.3-astra | orch/0001-phase-zero |  |  |  | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | docs/handoffs/2026-12-31-0001-phase-zero--lead-to-impl.md | 2026-12-31 |
+| 0001 | Phase 0 local runtime spike | dispatched | child 0001-impl-r1 | gated | codex/gpt-6.3-astra | orch/0001-phase-zero | | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | docs/handoffs/2026-12-31-0001-phase-zero--lead-to-impl.md | 2026-12-31 |
 
 ## Done / closed
 
@@ -39,6 +39,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0001 planned→dispatched — Implementation task node:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-impl-r1 thread thread:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-impl-r1, gpt-6.3-astra OpenAI high. Worktree /home/t3box/.t3/worktrees/content-studio/t3-1d1d3772-924636a61c3ac98a, starting branch t3/0001-implement-phase-0-compatibility.
 2026-12-31 0001 — Plan review r3-b Alibaba Qwen4 Max APPROVED on e43e94e4ef8aa725a177d8468b174fe1be1dd57c, blob a7b7ac94ad7cef6626ca1d77f68013eeb7ccc650. No remaining findings. Both seats approved. Worktree /home/t3box/.t3/worktrees/content-studio/t3-44a1453e-05fe81fa0f8c25a1 on t3/0001-confirm-revised-phase-0-plan.
 2026-12-31 0001 — Plan review r3-a Anthropic Sonnet 5.6 APPROVED on e43e94e4ef8aa725a177d8468b174fe1be1dd57c, blob a7b7ac94ad7cef6626ca1d77f68013eeb7ccc650. R2a-1 through R2a-3 resolved. Include preliminary archive path in the dispatch brief. Worktree /home/t3box/.t3/worktrees/content-studio/t3-0fb9e276-f7ecc592b40b3ef3 on t3/0001-confirm-revised-drizzle-acceptance.
 2026-12-31 0001 — Plan commit e43e94e4ef8aa725a177d8468b174fe1be1dd57c, blob a7b7ac94ad7cef6626ca1d77f68013eeb7ccc650. Seat a Anthropic claude-sonnet-5-6 task node:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-planreview-r3-a thread thread:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-planreview-r3-a. Seat b Alibaba qwen4-max task node:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-planreview-r3-b thread thread:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-planreview-r3-b.
