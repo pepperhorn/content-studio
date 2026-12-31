@@ -1,12 +1,12 @@
 # Plan 0001 — Phase 0 local runtime spike
 
 - **Spec:** [Phase 0 scope](../specs/0001-phase-zero.md)
-- **Base:** main @ 33d896d
+- **Base:** main @ f2e1fa7
 - **Verification (whole item):** `cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test`
 
 ## Approach
 
-Package the [preliminary spike](../phase-0.md) as a standalone project under `spikes/phase-zero/`. Use Astro 7.5.5 with the Node adapter 11.2.3 in middleware mode. Use Drizzle ORM 0.45.4 with better-sqlite3 13.2.0. The test harness runs a loopback HTTP listener and a child worker against one disposable SQLite file. Follow the [runtime decision](../decisions/0001-local-runtime.md).
+Build the standalone project under `spikes/phase-zero/` using the [preliminary spike](../phase-0.md) as a starting point. The preliminary results establish build and install feasibility and cover only part of T1. Report evidence from the packaged implementation for every acceptance check, including the full HTTP matrix, the worker result committed before revocation, the second result after revocation, and cleanup after a controlled failure. Use Astro 7.5.5 with the Node adapter 11.2.3 in middleware mode. Use Drizzle ORM 0.45.4 with better-sqlite3 13.2.0. The test harness runs a loopback HTTP listener and a child worker against one disposable SQLite file. Follow the [runtime decision](../decisions/0001-local-runtime.md).
 
 ## Verification risks
 
