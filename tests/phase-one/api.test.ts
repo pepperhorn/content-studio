@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { randomUUID } from 'node:crypto'
+import { existsSync,writeFileSync,readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { sql } from 'drizzle-orm'
+import { recover } from '../../packages/core/originals.ts'
+import { capture, MiB } from '../../packages/contracts/domain.ts'
+import {fixture,file,sample,promotion,upload,marker} from './fixture.ts'
+
+test('must-not-break: two owner views, missing and foreign IDs, exact scoped counts',async t=>{
+  const {workspace,base,origin}=await fixture(t)
+  const spec=await (await fetch(origin+'/v1/openapi.json')).json()
+  assert.equal(Object.keys(spec.paths).length,9)
+  assert.equal((await fetch(base+'north/fixture-login',{method:'POST'})).status,401)
+  for(const classification of ['synthetic','cloud','local']){
+    const a=workspace('north-'+classification,'alice',classification==='synthetic')
+    const b=workspace('south-'+classification,'bob',classification==='synthetic')
+    const bytes=Buffer.from('same fixture')
+    await a.request('fixture-login',{},404)
+    const note=(color:string)=>upload(sample('memo','shared '+color,classification),[bytes])
+    const receipt=await a.request('captures',note('amber'))
+    assert.equal(receipt.status,'received')
+    assert.equal(receipt.actor,'alice')
+    assert.equal(receipt.workspace,a.w)
+    assert.equal(receipt.captureId,'memo')
+    assert.deepEqual(await a.request('captures',note('amber')),receipt)
+    assert.deepEqual(await b.request('search?q=shared'),{count:0,items:[]})
+    const second=await b.request('captures',note('violet'))
+    const firstFile=(await a.request('captures/'+receipt.id)).files[0].id
+    const otherFile=(await b.request('captures/'+second.id)).files[0].id
+    assert.notEqual(firstFile,otherFile)
+    for(const [owner,foreign,item,object,color,other] of [
+      [a,b,second.id,otherFile,'amber','violet'],[b,a,receipt.id,firstFile,'violet','amber']
+    ] as const){
+      const result=await owner.request('search?q=shared')
+      assert.equal(result.count,1)
+      assert.equal(result.items[0].text,'shared '+color)
+      assert.deepEqual(await owner.request('search?q='+other),{count:0,items:[]})
+      for(const [prefix,id] of [['captures/',item],['originals/',object]]){
+        const missing=await owner.request(prefix+'missing',undefined,404)
+        assert.deepEqual(missing,{error:'Not found'})
+        assert.deepEqual(await owner.request(prefix+id,undefined,404),missing)
+      }
+      await owner.request('promotions',promotion(item),404)
+      await owner.request('search',undefined,403,owner.auth.value,foreign.w)
+      assert.deepEqual(await owner.request('originals/'+result.items[0].files[0].id),bytes)
+    }
+  }
+})
+test('validate bytes, formats, UTF-8 limits, inert links and audit redaction before intake',async t=>{
+  const {workspace,store,dir}=await fixture(t)
+  const a=workspace('a','alice')
+  const bytes=Buffer.from(marker)
+  const input=sample('bounded',marker)
+  const info=file(bytes)
+  for(const change of [{classification:undefined},{classification:'unknown'},{text:'<b>example</b>'},
+    {url:'file:///example'},{title:'é'.repeat(257)},{text:'x'.repeat(65537)},{url:'https://example.invalid/'+'x'.repeat(4096)}]){
+    await a.request('captures',{...input,...change},400)
+  }
+  for(const data of [upload(input,[bytes],[{...info,length:1}]),upload(input,[bytes],[{...info,format:'jpeg'}]),
+    upload(input,[bytes],[{...info,digest:'0'.repeat(64)}]),upload(input,[Buffer.from([255])]),
+    upload(input,Array(5).fill(bytes)),upload(input,[Buffer.from('<p>sample</p>')])]){
+    await a.request('captures',data,400)
+  }
+  const full={...info,length:64*MiB}
+  assert.ok(capture.safeParse({...input,title:'é'.repeat(256),text:'x'.repeat(65536),files:[full,full]}).success)
+  for(const files of [[full,full,info],[{...full,length:64*MiB+1}]]){
+    assert.ok(!capture.safeParse({...input,files}).success)
+    await a.request('captures',{...input,files},400)
+  }
+  await a.request('captures',{...input,classification:'local'},403)
+  assert.throws(()=>a.admin({action:'policy',classification:'local',enabled:true}))
+  assert.equal((await a.request('search')).count,0)
+  const valid={...input,url:'https://example.invalid/path'}
+  const receipt=await a.request('captures',upload(valid,[bytes]))
+  await a.request('captures',upload(valid,[Buffer.from('different')]),409)
+  await a.request('captures',upload({...valid,title:'new'},[bytes]),409)
+  assert.equal((await a.request('search')).count,1)
+  const dirName=join(dir,'originals','a')
+  const orphan=join(dirName,randomUUID())
+  writeFileSync(orphan,'unused')
+  recover(store)
+  assert.equal(existsSync(orphan),false)
+  assert.equal(readdirSync(dirName).length,1)
+  const row=await a.request('captures/'+receipt.id)
+  assert.deepEqual(await a.request('originals/'+row.files[0].id),bytes)
+  const audit=JSON.stringify(store.db.all(sql`SELECT * FROM audit`))
+  assert.ok(!audit.includes(a.auth.value) && !audit.includes('example.invalid'))
+  assert.ok(audit.includes('alice') && audit.includes('409'))
+})
+test('triage, dismissal, provenance, mixed classification, policy disable and stale revisions',async t=>{
+  const {workspace,store}=await fixture(t)
+  const a=workspace('private-policy','alice',false)
+  const bytes=Buffer.from('synthetic data')
+  const note=(c:string)=>upload(sample(c,'fixture',c),[bytes])
+  await a.request('captures',sample(),403)
+  const cloud=await a.request('captures',note('cloud'))
+  const local=await a.request('captures',note('local'))
+  const path='captures/'+cloud.id
+  const edit={revision:1,tags:['review'],annotation:'lighthouse',dismissed:true}
+  assert.equal((await a.request(path,edit)).revision,2)
+  await a.request(path,{...edit,annotation:'different'},409)
+  assert.equal((await a.request('search?q=review')).count,0)
+  assert.equal((await a.request('search?q=lighthouse&dismissed=true')).count,1)
+  await a.request(path,{...edit,revision:2,dismissed:false})
+  assert.equal((await a.request('search?q=review')).count,1)
+  const first=await a.request('promotions',promotion(cloud.id))
+  const add={requestId:'add',sources:[local.id],target:{conceptId:first.id,revision:1}}
+  const second=await a.request('promotions',add)
+  assert.equal(second.revision,2)
+  assert.deepEqual(await a.request('promotions',add),second)
+  assert.deepEqual(await a.request('promotions',promotion(cloud.id)),first)
+  await a.request('promotions',{...add,requestId:'stale'},409)
+  await a.request('promotions',{...add,sources:[cloud.id]},409)
+  await a.request('promotions',{...promotion(local.id),requestId:'another',sources:[cloud.id,local.id]})
+  const concepts=await a.request('board')
+  assert.equal(concepts.length,2)
+  for(const c of concepts){
+    assert.equal(c.classification,'local')
+    assert.deepEqual(c.sources,[cloud.id,local.id])
+  }
+  assert.deepEqual(store.db.all(sql`SELECT classification FROM classified_objects`),[{classification:'local'}])
+  assert.equal(store.db.all(sql`SELECT * FROM classified_sources WHERE classification='local'`).length,4)
+  a.admin({action:'policy',classification:'local',enabled:false})
+  await a.request('captures',note('local'),403)
+  await a.request('captures',sample('new','new','local'),403)
+  assert.equal((await a.request('search')).count,2)
+  assert.equal((await a.request('captures/'+local.id)).classification,'local')
+})

@@ -52,7 +52,7 @@ export function studio(store:Store,w:string,auth:Credential){
       if(!prior){
         db.run(sql`INSERT INTO captures VALUES (${w},${id},${actor},${captureId},${classification},
           ${title},${text},${url},${digest},${store.now()})`)
-        files.forEach((f,i)=>attach(store,w,id,i,f,bytes[i]))
+        files.forEach((f,i)=>{attach(store,w,id,i,f,bytes[i])})
         db.run(sql`INSERT INTO triage (workspace,capture) VALUES (${w},${id})`)
         index(store,w,id)
       }
