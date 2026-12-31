@@ -3,9 +3,9 @@
 - Date 2026-12-31 · Type return · Ledger 0002-t1
 - [Dispatch and acknowledgement](2026-12-31-0002-t1-online-capture--lead-to-impl.md) · [Spec](../specs/0002-capture-and-archive.md) · [Plan T1](../plans/0002-capture-and-archive.md) · [Bulletin](0002-notes.md)
 - Branch `orch/0002-t1-online-capture` · T3 worktree `t3-2970e68f-f6bb60eb3f26c0f8` · PR base `main` · [Draft PR #2](https://github.com/pepperhorn/content-studio/pull/2)
-- Base `2627ff7748f2813968c0bd0f9fcc33b49b0d22df` · commits `8ed3b6c..9ca702d` after acknowledgement · loopback port 5221
+- Base `2627ff7748f2813968c0bd0f9fcc33b49b0d22df` · implementation through `fa05988` · loopback port 5221
 - Lead thread `3c8f59af-73e9-4797-b2e6-7d4eeb6ff5fb` · Status closed for implementation
-- Outcome **partial**. The lead requested a local fix while reviews run against the original PR head. A push and hosted rerun are pending.
+- Outcome **partial**. The batch addresses the selected findings. Hosted Phase 1 evidence and re-review of the new head are pending.
 
 ## Goal and scope
 
@@ -19,17 +19,34 @@ npm run verify:phase1
 node --test --test-name-pattern=must-not-break tests/phase-one/api.test.ts
 ```
 
+## Proof of done for the review batch
+
+The clean install and `npm run verify:phase1` passed with the code at `fa05988946ce246be3a03edd89108d8cb28cf789` on Ubuntu 26.04.1 x64, Node 26.13.1 and npm 11.20.0. All 13 tests passed, with no skips. The breakdown was one migration test, nine integration tests including the two-owner isolation check, and three Chromium journeys at 390 × 844. Biome, TypeScript, Astro check, SSR build and Secretlint passed. npm audit reported zero vulnerabilities.
+
+Self-check and cleanup covered the complete batch against `7ca3873`, including the session exchange transaction, read and write permissions, inbox refresh ordering, class inheritance, byte limits and the handoff. No additional findings or assumptions. Phase 0 files remain unchanged.
+
+## Round 1 dispositions
+
+[Seat A](https://github.com/pepperhorn/content-studio/pull/2#pullrequestreview-6571630747) and [seat B](https://github.com/pepperhorn/content-studio/pull/2#pullrequestreview-6571668446) reviewed `7ca3873`. The lead requested the timing and draft fixes plus three defensive changes.
+
+- **R1a-1 and R1b-1** share the hosted failure. Commit `cbfa76e` addresses the race. The delayed-response regression remains in the browser suite. The lead will check the new hosted run.
+- **R1a-2**. Commit `53c57a8` preserves drafts and selection with the original revision. See the reproduction below.
+- **R1a-7**. Login now revokes the session identified by the previous cookie in the same transaction as grant exchange. A tab clears its drafts, hides the old view and returns to sign-in on replacement. UI requests after profile load carry the existing X-CSRF value even on reads. A stale value stops the request with 401 before loading workspace data. Chromium verified two workspace logins in separate tabs and a same-workspace switch from Alice to Sam through the browser's shared REST client. The old session disappeared from the operator list. The old tab's board read returned 401 even without a tab notification. Sam saw no draft or selection.
+- **R1b-2**. Promotion ranks Local Only above Cloud Eligible above Synthetic, including the existing concept. API checks covered each class alone, both allowed mixed source orders and a Cloud Eligible addition to a Local Only concept. Source order remained intact.
+- **R1b-3**. The JSON reader checks the running byte count before retaining each chunk. An in-memory stream containing valid UTF-8 JSON at 1 MiB passed. The next byte raised 413 without consuming further chunks. The header check remains. No malformed HTTP framing was used.
+- **Deferred by the lead**. R1a-3 through R1a-6 and R1b-4 cover text filtering, JPEG trailers, audit coverage, revoke feedback and more binary fixtures. R1a-8, R1a-9, R1b-5 and R1b-6 remain notes on additional tests, query size, locking and empty files.
+
 ## R1a-2 — Keep unsaved inbox edits
 
 [Review finding](https://github.com/pepperhorn/content-studio/pull/2#pullrequestreview-6571630747) confirmed. At `cbfa76e791e52b8b2e806d421a5e25b418a7562e`, saving A refreshed the whole inbox from the server and replaced B's unsaved form. The new Chromium test failed after A's save with an empty annotation where it expected “Unsaved note”.
 
 - The client now keeps the raw form values and original revision for each edited capture in memory. Selection is separate, so a selection alone does not pin an old revision. A successful save clears only the submitted draft. The earlier delayed-search test and loading behavior remain in place.
 - The 390 × 844 browser check saved A and verified that B's annotation, tags, dismissal checkbox and selection survived both that refresh and a search that hid and then redisplayed B. REST confirmed only A changed. A subsequent server edit to B caused the stale draft to conflict. The draft remained visible and the server retained the newer edit.
-- Signing out and switching to another editor in the same workspace cleared the draft and selection. A successful UI login or logout also signals other signed-in tabs on the same origin to return to sign-in. A second tab signing in to a different workspace removed the first tab's draft. No draft data travels on that channel. Full page reload also discards unsaved edits. This does not change server session revocation.
+- Signing out and switching to another editor in the same workspace cleared the draft and selection. A successful UI login or logout also signals other signed-in tabs on the same origin to return to sign-in. A second tab signing in to a different workspace removed the first tab's draft. No draft data travels on that channel. Full page reload also discards unsaved edits. R1a-7 adds server-side revocation in the final batch.
 - Clean install and `npm run verify:phase1` passed on Ubuntu 26.04.1 x64, Node 26.13.1. All 10 tests passed with zero skips (1 migration, 7 integration including the two-owner isolation check, 2 browser). Biome, TypeScript, Astro check, SSR build and Secretlint passed. npm audit found zero vulnerabilities.
-- Reproduce with `npm run build && node --test --test-name-pattern='saving one card' tests/phase-one/browser.test.ts`. The focused check passed on the fix. Self-check and cleanup covered draft lifetime, stale revisions, selection and shared browser setup. No new assumptions. R1a-1 still needs hosted verification after the lead authorizes the batch push.
+- Reproduce with `npm run build && node --test --test-name-pattern='saving one card' tests/phase-one/browser.test.ts`. The focused check passed on the fix. Self-check and cleanup covered draft lifetime, stale revisions, selection and shared browser setup. No new assumptions. R1a-1 still needs hosted verification on the new head.
 
-## R1a-1 — Hosted failure and local fix
+## R1a-1 and R1b-1 — Hosted failure and local fix
 
 The [Phase 1 browser check](https://github.com/pepperhorn/content-studio/actions/runs/52923403207/job/163848661119) at `7ca387349e300bdee81d61304d5cc531b3d109d3` failed at browser.test.ts line 76 after the migration and seven integration tests passed. The dismissed annotation differed from the submitted marker. Search left the previous count and editable card visible. Both searches matched one idea, so the test could type into the old card. The pending response then replaced that field before Save edits.
 
