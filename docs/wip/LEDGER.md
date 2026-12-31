@@ -14,7 +14,7 @@ Next ID: 0002
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-| 0001 | Phase 0 local runtime spike | planned | lead: delegate | gated | codex/gpt-6.3-astra | | | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | | 2026-12-31 |
+| 0001 | Phase 0 local runtime spike | planned | lead: delegate | gated | codex/gpt-6.3-astra | orch/0001-phase-zero |  |  |  | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | docs/handoffs/2026-12-31-0001-phase-zero--lead-to-impl.md | 2026-12-31 |
 
 ## Done / closed
 
