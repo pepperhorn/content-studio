@@ -14,7 +14,7 @@ Next ID: 0002
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-| 0001 | Phase 0 local runtime spike | dispatched | lead: review CI revision | gated | codex/gpt-6.3-astra | orch/0001-phase-zero | https://github.com/pepperhorn/content-studio/pull/1 | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | docs/handoffs/2026-12-31-0001-phase-zero--lead-to-impl.md | 2026-12-31 |
+| 0001 | Phase 0 local runtime spike | in-review | review 0001-review-r2-a | gated | codex/gpt-6.3-astra | orch/0001-phase-zero | https://github.com/pepperhorn/content-studio/pull/1 | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | docs/handoffs/2026-12-31-0001-phase-zero--lead-to-impl.md | 2026-12-31 |
 
 ## Done / closed
 
@@ -39,6 +39,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0001 dispatched→in-review — PR head 6444724455d59de35114addab44def5dd1f59f8c, 292 lines, one seat, CI passed. Two recorded assumptions. High tier delta review task node:delegated-task:command%3Amcp%3A0e5286fd-d67f-4b57-ad40-a3895cd54c7d%3Adelegate-task%3A0001-review-r2-a, thread thread:delegated-task:command%3Amcp%3A0e5286fd-d67f-4b57-ad40-a3895cd54c7d%3Adelegate-task%3A0001-review-r2-a, claude-sonnet-5-6 Anthropic. Worktree /home/t3box/.t3/worktrees/content-studio/t3-79cec9cd-323564ba7755a003, starting branch t3/0001-review-phase-0-ci-revision.
 2026-12-31 0001 — PR #1 CI revision 6444724455d59de35114addab44def5dd1f59f8c adds only workflow and return evidence. Phase 0 build and test passed on GitHub Actions: https://github.com/pepperhorn/content-studio/actions/runs/52906120065/job/163792228966. Prior approval applied to b2059b22cd99f2280d76b1bc58280131a30283d8 only.
 2026-12-31 0001 blocked→dispatched — Human authorized CI with Build ci. Bulletin 69312e9. Existing implementer resumed for PR #1. Task node:delegated-task:command%3Amcp%3A0e5286fd-d67f-4b57-ad40-a3895cd54c7d%3Athread-send%3A0001-impl-ci-r1 thread thread:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-impl-r1, OpenAI gpt-6.3-astra. Prior head b2059b22cd99f2280d76b1bc58280131a30283d8.
 2026-12-31 0001 in-review→blocked — Draft PR approved at b2059b22cd99f2280d76b1bc58280131a30283d8. Independent clean npm ci and npm test passed on Linux x64. Gate recorded human, low risk, 263 lines, targeted tests, protected dependency files and deployment on merge. No checks reported and REQUIRED_CHECKS stays unconfirmed as requested. VERIFY_CMD still TODO. Public asset note: the build emitted no public files. Keep the approved draft and implementation worktree.
