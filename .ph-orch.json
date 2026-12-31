@@ -10,9 +10,10 @@
   "LEAD_OPTIONS": {
     "reasoningEffort": "high"
   },
-  "VERIFY_CMD": "cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test",
+  "VERIFY_CMD": "(cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test) && (npm ci --ignore-scripts --no-audit --no-fund && npm run verify:phase1)",
   "REQUIRED_CHECKS": [
-    "Phase 0 build and test"
+    "Phase 0 build and test",
+    "Phase 1 build and test"
   ],
   "WORKTREE_SETUP": "",
   "PORT_BASE": "5200",
@@ -82,5 +83,5 @@
     "packages/core/**",
     "packages/adapters/**"
   ],
-  "VERIFY_CONFIRMED": "cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test"
+  "VERIFY_CONFIRMED": "(cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test) && (npm ci --ignore-scripts --no-audit --no-fund && npm run verify:phase1)"
 }
