@@ -1,46 +1,7 @@
 import assert from 'node:assert/strict'
-import test, { type TestContext } from 'node:test'
-import { chromium } from 'playwright'
-import { fixture, marker, sample } from './fixture.ts'
-
-async function mobilePreview(t: TestContext) {
-  const { workspace, origin } = await fixture(t)
-  const alice = workspace('north', 'alice')
-  const bob = workspace('south', 'bob')
-  const browser = await chromium.launch()
-  t.after(() => browser.close())
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    serviceWorkers: 'block',
-  })
-  context.setDefaultTimeout(5000)
-  const page = await context.newPage()
-  const errors: string[] = []
-  context.on('weberror', (event) => {
-    errors.push(event.error().name)
-  })
-  context.on('console', (entry) => {
-    if (entry.text().includes(marker)) errors.push('marker logged')
-  })
-  await context.route('**/*', (route) => {
-    if (new URL(route.request().url()).origin === origin) return route.continue()
-    errors.push('off-origin request')
-    return route.abort()
-  })
-  const label = (name: string) => page.getByLabel(name, { exact: true })
-  const button = (name: string) => page.getByRole('button', { name, exact: true })
-  const status = page.getByRole('status')
-  const signIn = async (a: typeof alice, actor = a.actor, tab = page) => {
-    await tab.getByLabel('Workspace', { exact: true }).fill(a.w)
-    await tab.getByLabel('Login grant file').setInputFiles(a.grant('login', actor).path)
-    await tab.getByRole('button', { name: 'Sign in' }).click()
-    await tab.getByText(a.w + ' · ' + actor, { exact: false }).waitFor()
-  }
-  t.after(() => assert.deepEqual(errors, []))
-  await page.goto(origin)
-  return { page, origin, alice, bob, label, button, status, signIn }
-}
+import test from 'node:test'
+import { mobilePreview } from './mobile.ts'
+import { marker, sample } from './fixture.ts'
 
 test('mobile capture, file, triage, promotion, switch, role change and session revocation', async (t) => {
   const { page, origin, alice, bob, label, button, status, signIn } = await mobilePreview(t)

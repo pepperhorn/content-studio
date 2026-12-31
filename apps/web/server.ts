@@ -1,14 +1,26 @@
 import { openapi } from '../../packages/contracts/openapi.ts'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { z } from 'zod'
-import { capture, check, Fault, id, promote, search, triage } from '../../packages/contracts/domain.ts'
+import { sweepStaging } from '../../packages/core/staging.ts'
+import { expireUploads } from '../../packages/core/uploads.ts'
+import {
+  chunkKey,
+  uploadKey,
+  capture,
+  check,
+  Fault,
+  id,
+  promote,
+  search,
+  triage,
+} from '../../packages/contracts/domain.ts'
 import { exchange, sha, type Credential } from '../../packages/core/access.ts'
 import { recover } from '../../packages/core/originals.ts'
 import { studio } from '../../packages/core/studio.ts'
 import type { Store } from '../../packages/db/index.ts'
-import { json, upload } from './body.ts'
+import { chunk, json, upload } from './body.ts'
 
 const login = z.strictObject({ grant: z.string().length(43) })
 const cookieName = 'studio_session'
@@ -65,7 +77,21 @@ async function api(store: Store, req: IncomingMessage, res: ServerResponse, url:
     }
     case 'POST captures':
       app.preflight()
-      return upload(req, w, (metadata, files) => app.capture(capture.parse(metadata), files))
+      return upload(req, store, w, (metadata, files) => app.capture(capture.parse(metadata), files))
+    case 'POST uploads':
+      return app.beginUpload(capture.parse(await json(req)))
+    case 'POST chunks': {
+      app.preflight()
+      const params = Object.fromEntries(url.searchParams)
+      const key = chunkKey.parse({
+        ...params,
+        file: Number(params.file),
+        sequence: Number(params.sequence),
+      })
+      return app.uploadChunk(key, await chunk(req))
+    }
+    case 'POST finalize':
+      return app.finalizeUpload(uploadKey.parse(await json(req)))
     case 'GET captures':
       return app.read(id.parse(resource))
     case 'GET search': {
@@ -92,16 +118,45 @@ async function api(store: Store, req: IncomingMessage, res: ServerResponse, url:
   }
 }
 
+const staticFiles = new Map([
+  ['/manifest.webmanifest', 'application/manifest+json'],
+  ['/studio-192.png', 'image/png'],
+  ['/studio-512.png', 'image/png'],
+  ['/sw.js', 'text/javascript'],
+])
+function asset(path: string) {
+  return readFileSync(new URL('./dist/client' + path, import.meta.url))
+}
+function worker() {
+  const scripts = readdirSync(new URL('./dist/client/_astro/', import.meta.url))
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => '/_astro/' + name)
+  const assets = [
+    '/',
+    ...scripts,
+    ...Array.from(staticFiles.keys()).filter((path) => path !== '/sw.js'),
+  ]
+  const source = asset('/sw.js').toString()
+  const pages = readdirSync(new URL('./dist/server/chunks/', import.meta.url))
+  const shell =
+    'studio-shell-' +
+    sha(source + JSON.stringify([assets, pages]) + asset('/manifest.webmanifest').toString())
+  return (
+    'const assets=' + JSON.stringify(assets) + ',shell=' + JSON.stringify(shell) + ';\n' + source
+  )
+}
 export async function preview(store: Store) {
   recover(store)
+  expireUploads(store)
+  sweepStaging(store)
   const { handler } = await import(new URL('./dist/server/entry.mjs', import.meta.url).href)
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
     )
     try {
       const host = '127.0.0.1:' + req.socket.localPort
@@ -109,6 +164,16 @@ export async function preview(store: Store) {
       const origin = 'http://' + host
       const url = new URL(req.url ?? '/', origin)
       check(url.origin === origin && (!req.headers.origin || req.headers.origin === origin), 403)
+      const type = staticFiles.get(url.pathname)
+      if (req.method === 'GET' && type) {
+        res.setHeader('Content-Type', type)
+        res.end(url.pathname === '/sw.js' ? worker() : asset(url.pathname))
+        return
+      }
+      if (req.method === 'POST' && url.pathname === '/share') {
+        res.writeHead(303, { Location: '/?share=lost' }).end()
+        return
+      }
       if (req.method === 'GET' && url.pathname === '/') {
         req.url = '/'
         await handler(req, res, () => {
@@ -118,7 +183,7 @@ export async function preview(store: Store) {
       }
       if (req.method === 'GET' && /^\/_astro\/[\w.-]+\.js$/.test(url.pathname)) {
         res.setHeader('Content-Type', 'text/javascript')
-        res.end(readFileSync(new URL('./dist/client' + url.pathname, import.meta.url)))
+        res.end(asset(url.pathname))
         return
       }
       const result =
@@ -138,4 +203,14 @@ export async function preview(store: Store) {
       } else res.destroy()
     }
   })
+  const cleanup = setInterval(() => {
+    try {
+      expireUploads(store)
+      sweepStaging(store)
+    } catch {
+      console.warn('Staging cleanup failed. Retrying in one minute.')
+    }
+  }, 60000).unref()
+  server.once('close', () => clearInterval(cleanup))
+  return server
 }

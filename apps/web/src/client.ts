@@ -1,16 +1,57 @@
-import type { Concept, Item, Receipt, Class } from '../../../packages/contracts/domain.ts'
+import { recorder } from './record.ts'
+import {
+  setupOffline,
+  offlineProfile,
+  signOut,
+  signedOut,
+  revokeOnReconnect,
+  changeSession,
+  remember,
+  lastWorkspace,
+  forgetTab,
+} from './offline.ts'
+import { digest, type Profile } from './queue.ts'
+import { takeShare, review, fallback } from './share.ts'
+import {
+  capture as schema,
+  type Capture,
+  type Concept,
+  type Item,
+  receipt,
+  type Class,
+} from '../../../packages/contracts/domain.ts'
 
-const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
-  document.querySelector<T>(selector) as T
+import { find } from './dom.ts'
 const login = find<HTMLFormElement>('#login')
-const capture = find<HTMLFormElement>('#capture')
+const capture = find<HTMLFormElement>('#intake')
 const search = find<HTMLFormElement>('#search')
 const promote = find<HTMLFormElement>('#promote')
 const destination = find<HTMLSelectElement>('#promote select')
 const title = find<HTMLInputElement>('#promote input')
 const status = find('output')
 const names = { synthetic: 'Synthetic', cloud: 'Cloud eligible', local: 'Local only' }
-let workspace = new URL(location.href).searchParams.get('workspace') ?? ''
+const params = new URL(location.href).searchParams
+const shareId = params.get('share')
+let workspace = params.get('workspace') ?? (shareId ? lastWorkspace() : null) ?? ''
+let offlineSession = false
+let profile: Profile
+let staging: ReturnType<typeof setupOffline>
+function notice(message: string) {
+  find('#notice').hidden = false
+  find('#notice').textContent = message
+}
+if ('serviceWorker' in navigator) {
+  void navigator.serviceWorker
+    .register('/sw.js')
+    .catch(() => notice('Offline shell unavailable. Use online Paste or Upload.'))
+}
+function connection() {
+  find('#connection').textContent = navigator.onLine ? 'Online capture' : 'Offline · synthetic only'
+}
+connection()
+window.addEventListener('offline', connection)
+window.addEventListener('online', connection)
+
 let csrf = '',
   writable = false
 let concepts: Concept[] = []
@@ -21,16 +62,27 @@ const drafts = new Map<
   { revision: number; tags: string; annotation: string; dismissed: boolean }
 >()
 const selected = new Set<string>()
+const sessionRequests = new AbortController()
 const sessionChanges = new BroadcastChannel('studio-session')
 function resetSession() {
   find('#studio').hidden = true
+  sessionRequests.abort()
+  captureId = crypto.randomUUID()
+  recording?.reset(true)
+  find('#pending').replaceChildren()
+  find('#results').replaceChildren()
+  find('#concepts').replaceChildren()
+  capture.onreset = null
+  capture.reset()
+  report('')
   drafts.clear()
   selected.clear()
   csrf = ''
+  forgetTab()
   location.replace('/')
 }
 sessionChanges.onmessage = () => {
-  if (csrf) resetSession()
+  if (csrf || offlineSession) resetSession()
 }
 
 const base = () => '/v1/workspaces/' + encodeURIComponent(workspace) + '/'
@@ -56,19 +108,37 @@ function submit(form: HTMLFormElement, work: (form: FormData) => Promise<void>) 
   }
 }
 async function request(path: string, body?: unknown, method = body ? 'POST' : 'GET') {
+  if (offlineSession && path !== 'profile') {
+    if (!navigator.onLine) throw new Error('Reconnect to sign in.')
+    await request('profile')
+  }
   const headers = new Headers()
   if (path === 'login') headers.set('X-Studio', 'login')
   else if (csrf) headers.set('X-CSRF', csrf)
-  if (body && !(body instanceof FormData)) headers.set('Content-Type', 'application/json')
+  if (body && !(body instanceof FormData || body instanceof Blob))
+    headers.set('Content-Type', 'application/json')
   const response = await fetch(base() + path, {
     method,
+    signal: sessionRequests.signal,
     headers,
-    body: body instanceof FormData ? body : JSON.stringify(body),
+    body: body instanceof FormData || body instanceof Blob ? body : JSON.stringify(body),
   })
   const result = await response.json()
   if (!response.ok) {
-    if (response.status === 401 && csrf) resetSession()
+    if (
+      ((response.status === 401 || response.status === 403) && offlineSession) ||
+      (response.status === 401 && csrf)
+    )
+      resetSession()
     throw new Error(result.error)
+  }
+  if (offlineSession && path === 'profile') {
+    if (result.workspace !== profile.workspace || result.actor !== profile.actor) {
+      resetSession()
+      throw new Error('Sign in to the original workspace.')
+    }
+    csrf = result.csrf
+    offlineSession = false
   }
   return result
 }
@@ -86,6 +156,13 @@ function renderItem(item: Item) {
     element('p', item.text),
     element('p', item.url),
   )
+  if (item.trim)
+    card.append(
+      element(
+        'p',
+        'Working trim · ' + item.trim.start + '–' + item.trim.end + ' s · original preserved',
+      ),
+    )
   for (const file of item.files) {
     const link = document.createElement('a')
     link.textContent =
@@ -216,16 +293,35 @@ submit(login, async (data) => {
   workspace = String(data.get('workspace'))
   const file = data.get('grant')
   if (!(file instanceof File) || file.size !== 43) throw new Error('Choose a login grant file')
-  await request('login', { grant: await file.text() })
+  await changeSession(async () => {
+    await request('login', { grant: await file.text() })
+    remember(workspace)
+  })
   sessionChanges.postMessage('login')
   location.replace('/?workspace=' + encodeURIComponent(workspace))
 })
-find('#switch').onclick = () =>
-  void run(async () => {
-    await request('logout', {})
-    sessionChanges.postMessage('logout')
-    resetSession()
-  })
+find('#switch').onclick = () => {
+  signOut(workspace)
+  if (!signedOut() && csrf) {
+    void fetch(base() + 'logout', {
+      method: 'POST',
+      headers: { 'X-CSRF': csrf },
+      keepalive: true,
+    }).catch(() => {})
+  }
+  sessionChanges.postMessage('logout')
+  resetSession()
+}
+function finishSignOut() {
+  if (signedOut())
+    void revokeOnReconnect().catch(() =>
+      notice('Signed out locally. Reconnect to finish signing out on the server.'),
+    )
+}
+window.addEventListener('online', finishSignOut)
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && signedOut()) resetSession()
+})
 submit(search, async () => {
   report('')
   await refresh()
@@ -251,7 +347,7 @@ submit(promote, async (data) => {
   await tab('board')
   report('Promoted to concept')
 })
-const formats: Record<string, string> = {
+const formats: Record<string, Capture['files'][number]['format']> = {
   txt: 'text',
   md: 'text',
   jpg: 'jpeg',
@@ -267,57 +363,172 @@ const formats: Record<string, string> = {
   oga: 'ogg',
 }
 let captureId = crypto.randomUUID()
+let recording: ReturnType<typeof recorder>
+let keepPending = false
+let expires = 0
+let expiryTimer = 0
+function expired() {
+  if (!expires || Date.now() < expires) return false
+  capture.reset()
+  notice('Share expired. ' + fallback)
+  return true
+}
+document.addEventListener('visibilitychange', expired)
+window.addEventListener('pagehide', () => {
+  if (expires) {
+    expires = 0
+    capture.reset()
+  }
+})
 capture.onreset = () => {
+  recording.reset(keepPending)
+  keepPending = false
+  find('#recorder').hidden = false
   captureId = crypto.randomUUID()
+  if (expires) history.replaceState(null, '', '/?workspace=' + encodeURIComponent(workspace))
+  clearTimeout(expiryTimer)
+  expires = 0
+  find('#heading').textContent = 'Save an idea'
+  find('#review').hidden = true
+  find('#review').textContent = ''
+  find('#save').textContent = 'Save to inbox'
   report('')
 }
-submit(capture, async (data) => {
-  const files = data.getAll('files').filter((f): f is File => f instanceof File && !!f.name)
-  if (
-    files.length > 4 ||
-    files.some((f) => f.size > 64 * 1024 ** 2) ||
-    files.reduce((n, f) => n + f.size, 0) > 128 * 1024 ** 2
+
+function bounded(files: File[]) {
+  return (
+    files.length <= 4 &&
+    files.every((f) => f instanceof File && f.size <= 64 * 1024 ** 2) &&
+    files.reduce((n, f) => n + f.size, 0) <= 128 * 1024 ** 2
   )
-    throw new Error('File limit exceeded')
-  const payload = new FormData()
-  const info = []
-  report('Syncing…')
-  for (const file of files) {
-    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
-    info.push({
-      length: file.size,
-      format: formats[file.name.split('.').pop()?.toLowerCase() ?? ''],
-      digest: Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join(''),
-    })
-    payload.append('file', file, 'original')
+}
+async function showShare(id: string) {
+  history.replaceState(null, '', '/?share=lost&workspace=' + encodeURIComponent(workspace))
+  const share = await takeShare(id)
+  if (!share || !writable || !bounded(share.files)) {
+    notice(fallback)
+    return
   }
-  payload.append(
-    'metadata',
-    JSON.stringify({
-      captureId,
-      title: data.get('title'),
-      text: data.get('text'),
-      url: data.get('url'),
-      classification: data.get('classification'),
-      files: info,
-    }),
-  )
-  const result: Receipt = await request('captures', payload)
+  expires = share.expires
+  if (expired()) return
+  expiryTimer = window.setTimeout(expired, expires - Date.now())
+  find('#recorder').hidden = true
+  try {
+    review(capture, share)
+  } catch {
+    capture.reset()
+    notice(fallback)
+    return
+  }
+  find('#heading').textContent = 'Review share'
+  find('#review').hidden = false
+  find('#review').textContent =
+    'Check ' +
+    workspace +
+    ' · ' +
+    profile.actor +
+    ' and choose a class. Expires in 15 minutes or on reload. ' +
+    share.files.map((f) => f.name + ' · ' + f.size + ' bytes').join(', ')
+  find('#save').textContent = 'Confirm share'
+}
+submit(capture, async (data) => {
+  if (expired()) return
+  const id = captureId
+  const files = data.getAll('files').filter((f): f is File => f instanceof File && !!f.name)
+  const original = recording.file()
+  if (original) files.unshift(original)
+  if (!bounded(files)) throw new Error('File limit exceeded')
+  const stage = staging.enabled() && data.get('classification') === 'synthetic'
+  if (!navigator.onLine && !stage)
+    throw new Error('Reconnect or enable synthetic storage before going offline.')
+  const info = []
+  for (const file of files) {
+    const format = formats[file.name.split('.').pop()?.toLowerCase() ?? '']
+    if (!format) throw new Error('Unsupported file. Use Upload with a supported extension.')
+    info.push({ length: file.size, format, digest: await digest(file) })
+  }
+  const parsed = schema.safeParse({
+    captureId: id,
+    title: data.get('title'),
+    text: data.get('text'),
+    url: data.get('url'),
+    classification: data.get('classification'),
+    files: info,
+    trim: recording.edit(),
+  })
+  if (!parsed.success || !profile.classes.includes(parsed.data.classification))
+    throw new Error('Check content, file sizes and classification.')
+  if (id !== captureId || expired()) return
+  if (stage) {
+    const row = await staging.pending.put({ input: parsed.data, files, state: 'pending' })
+    keepPending = true
+    capture.reset()
+    report('Pending · saved on device')
+    await staging.draw()
+    if (navigator.onLine) await staging.sync(row)
+    return
+  }
+  const payload = new FormData()
+  for (const file of files) payload.append('file', file, 'original')
+  payload.append('metadata', JSON.stringify(parsed.data))
+  report('Syncing…')
+  const result = receipt.parse(await request('captures', payload))
   capture.reset()
   report('Received · ' + result.id)
 })
-if (workspace && /^[a-zA-Z0-9_-]{1,80}$/.test(workspace))
-  void run(async () => {
-    const profile = await request('profile')
-    csrf = profile.csrf
-    writable = ['owner', 'editor'].includes(profile.role)
-    find('#identity').textContent = workspace + ' · ' + profile.actor + ' (' + profile.role + ')'
-    find<HTMLSelectElement>('#capture select').replaceChildren(
-      new Option('Choose a class', ''),
-      ...profile.classes.map((c: Class) => new Option(names[c], c)),
-    )
-    login.hidden = true
-    find('#studio').hidden = false
-    find('[data-tab=capture]').hidden = !writable
-    await tab(writable ? 'capture' : 'inbox')
-  })
+async function start() {
+  if (signedOut() || !workspace || !/^[a-zA-Z0-9_-]{1,80}$/.test(workspace)) {
+    finishSignOut()
+    if (shareId) {
+      void takeShare(shareId)
+      notice(fallback)
+    }
+    return
+  }
+  if (!navigator.onLine) {
+    const saved = offlineProfile(workspace)
+    if (!saved) {
+      notice('Reconnect to sign in. ' + fallback)
+      return
+    }
+    offlineSession = true
+    profile = saved
+  } else {
+    try {
+      const current = await request('profile')
+      csrf = current.csrf
+      const { actor, role, classes, expires } = current
+      profile = { workspace, actor, role, classes, expires }
+    } catch (e) {
+      forgetTab()
+      if (shareId) {
+        void takeShare(shareId)
+        notice(fallback)
+      }
+      throw e
+    }
+  }
+  if (signedOut() || sessionRequests.signal.aborted) return
+  window.setTimeout(resetSession, Math.max(0, profile.expires - Date.now()))
+  writable = ['owner', 'editor'].includes(profile.role)
+  find('#identity').textContent = workspace + ' · ' + profile.actor + ' (' + profile.role + ')'
+  find<HTMLSelectElement>('#capture select').replaceChildren(
+    new Option('Choose a class', ''),
+    ...profile.classes.map((c: Class) => new Option(names[c], c)),
+  )
+  login.hidden = true
+  find('#studio').hidden = false
+  find('[data-tab=capture]').hidden = !writable
+  staging = setupOffline(profile, request, report)
+  recording = recorder(staging, () => captureId)
+  await tab(writable ? 'capture' : 'inbox')
+  if (shareId) {
+    capture.inert = true
+    try {
+      await showShare(shareId)
+    } finally {
+      capture.inert = false
+    }
+  }
+}
+void run(start)

@@ -37,14 +37,14 @@ export function upload(input: object, bytes: Buffer[], files = bytes.map((b) => 
 export async function fixture(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), 'studio-test-'))
   let now = Date.now()
-  const store = connect(dir, () => now)
+  let store = connect(dir, () => now)
   const logs: string[] = []
   for (const name of ['log', 'error', 'warn', 'info'] as const) {
     t.mock.method(console, name, (...args: unknown[]) => {
       logs.push(args.join(' '))
     })
   }
-  const server = await preview(store)
+  let server = await preview(store)
   t.after(async () => {
     server.closeAllConnections()
     await server[Symbol.asyncDispose]()
@@ -96,7 +96,7 @@ export async function fixture(t: TestContext) {
       value = auth.value,
       target = w,
     ) {
-      const headers = new Headers({ authorization: 'Bearer ' + value })
+      const headers = new Headers({ authorization: 'Bearer ' + value, connection: 'close' })
       if (body && !(body instanceof FormData)) headers.set('Content-Type', 'application/json')
       const response = await fetch(base + target + '/' + path, {
         headers,
@@ -118,7 +118,18 @@ export async function fixture(t: TestContext) {
     return { w, actor, auth, admin, grant, request }
   }
   return {
-    store,
+    get store() {
+      return store
+    },
+    async restart() {
+      server.closeAllConnections()
+      await server[Symbol.asyncDispose]()
+      store.close()
+      store = connect(dir, () => now)
+      server = await preview(store)
+      server.listen(Number(port), '127.0.0.1')
+      await once(server, 'listening')
+    },
     dir,
     origin,
     base,

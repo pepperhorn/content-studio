@@ -12,7 +12,7 @@ export const commands = {
   concept_promote: z.strictObject({ workspace: id, input: promote }),
 }
 export async function call(name: string, args: unknown) {
-  const [grantFile, port = '5221'] = process.argv.slice(2)
+  const [grantFile, port = '5222'] = process.argv.slice(2)
   const base = 'http://127.0.0.1:' + z.int().min(1).max(65535).parse(Number(port)) + '/v1/workspaces/'
   const headers = new Headers({ Authorization: 'Bearer ' + readFileSync(grantFile, 'utf8') })
   let path: string, body: string | FormData | undefined

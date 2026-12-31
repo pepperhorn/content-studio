@@ -1,3 +1,5 @@
+import Database from 'better-sqlite3'
+import { sha } from '../../packages/core/access.ts'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -37,7 +39,7 @@ test('operator bootstrap persists, migrations reopen and enforce workspace forei
   const db = store.db.$client
   for (const [key, value] of Object.entries({
     foreign_keys: 1,
-    user_version: 1,
+    user_version: 2,
     busy_timeout: 3000,
     journal_mode: 'wal',
     integrity_check: 'ok',
@@ -51,4 +53,67 @@ test('operator bootstrap persists, migrations reopen and enforce workspace forei
     /FOREIGN KEY/,
   )
   assert.throws(() => db.exec("INSERT INTO members VALUES ('south','nobody','invalid')"), /CHECK/)
+})
+
+test('upgrade a populated v1 preview and reopen v2 without changing its receipt', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-upgrade-'))
+  t.after(() => rmSync(dir, { recursive: true }))
+  const old = new Database(join(dir, 'studio.sqlite'))
+  const digest = sha(JSON.stringify(['Idea', 'paper sail', '', 'synthetic', []]))
+  try {
+    old.exec(readFileSync(new URL('../../packages/db/migrations/001.sql', import.meta.url), 'utf8'))
+    old.exec(`
+      PRAGMA user_version=1;
+      INSERT INTO workspaces VALUES ('north',1);
+      INSERT INTO policies VALUES ('north','synthetic',1);
+      INSERT INTO members VALUES ('north','alice','owner');
+    `)
+    old
+      .prepare(
+        "INSERT INTO captures VALUES ('north','first','alice','memo','synthetic','Idea','paper sail','',?,42)",
+      )
+      .run(digest)
+    old.exec(`
+      INSERT INTO triage(workspace,capture,annotation) VALUES ('north','first','kept');
+      INSERT INTO inbox VALUES ('north','first','paper sail');
+    `)
+  } finally {
+    old.close()
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    const store = connect(dir)
+    const db = store.db.$client
+    try {
+      assert.equal(db.pragma('user_version', { simple: true }), 2)
+      assert.deepEqual(
+        db
+          .prepare(`SELECT c.id,c.actor,c.capture_id,c.digest,c.trim,t.annotation
+        FROM captures c JOIN triage t ON t.workspace=c.workspace AND t.capture=c.id`)
+          .all(),
+        [
+          {
+            id: 'first',
+            actor: 'alice',
+            capture_id: 'memo',
+            digest,
+            trim: null,
+            annotation: 'kept',
+          },
+        ],
+      )
+      assert.deepEqual(db.prepare("SELECT capture FROM inbox WHERE inbox MATCH 'sail'").all(), [
+        { capture: 'first' },
+      ])
+      assert.throws(
+        () =>
+          db.exec(
+            "INSERT INTO uploads VALUES ('north','missing','memo','generation','digest','{}',1,0)",
+          ),
+        /FOREIGN KEY/,
+      )
+      assert.deepEqual(db.pragma('foreign_key_check'), [])
+    } finally {
+      store.close()
+    }
+  }
 })
