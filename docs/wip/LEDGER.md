@@ -17,7 +17,7 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t2, 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
-| 0002-t2 | PWA share, recording and resumable offline capture | planned | lead: delegate | gated | codex/gpt-6.3-astra | orch/0002-t2-offline-capture |  |  |  | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t2-offline-capture--lead-to-impl.md | 2026-12-31 |
+| 0002-t2 | PWA share, recording and resumable offline capture | dispatched | child 0002-t2-impl-r1 | gated | codex/gpt-6.3-astra | orch/0002-t2-offline-capture | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t2-offline-capture--lead-to-impl.md | 2026-12-31 |
 | 0002-t3 | Recoverable archive, worker and demo readiness | planned | deps: 0002-t2 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
 ## Done / closed
@@ -55,6 +55,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002-t2 planned→dispatched — Implementation task node:delegated-task:command%3Amcp%3Aefc8fb48-f737-447a-9fdf-f42b7f963f0a%3Adelegate-task%3A0002-t2-impl-r1, thread thread:delegated-task:command%3Amcp%3Aefc8fb48-f737-447a-9fdf-f42b7f963f0a%3Adelegate-task%3A0002-t2-impl-r1, gpt-6.3-astra OpenAI high; worktree /home/t3box/.t3/worktrees/content-studio/t3-bb4dd844-f230d18846dc6cc8, started on t3/0002-t2-build-offline-recording-and
 2026-12-31 0002 — T1 merged and verified. Continue with the approved offline capture task.
 2026-12-31 0002-t1 ready→closed — PR https://github.com/pepperhorn/content-studio/pull/2 merged at 2d7213e6a84441bc814578797d013c34dad6eacb after both required hosted checks and exact-head approval. Combined Phase 0 and Phase 1 verification passed on candidate and merged main. No worktrees kept. Deferred review items recorded in Cleanup. T2 unblocked. GBrain: projects/content-studio/outcomes/0002-t1-online-capture
 2026-12-31 0002-t1 in-review→ready — Both hosted checks and both delta reviews passed. Gate recorded human, 1763 counted lines, high risk, two-way, targeted verification, protected auth/schema/CI/dependencies and deployment on merge. Ask for exact-head merge, both check names and both local verification commands.
