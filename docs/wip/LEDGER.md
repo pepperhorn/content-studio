@@ -17,7 +17,7 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t1, 0002-t2, 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
-| 0002-t1 | Authenticated online capture and inbox | dispatched | child 0002-t1-impl-r1 | gated | codex/gpt-6.3-astra | orch/0002-t1-online-capture | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t1-online-capture--lead-to-impl.md | 2026-12-31 |
+| 0002-t1 | Authenticated online capture and inbox | dispatched | lead: dispatch PR review | gated | codex/gpt-6.3-astra | orch/0002-t1-online-capture | https://github.com/pepperhorn/content-studio/pull/2 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t1-online-capture--lead-to-impl.md | 2026-12-31 |
 | 0002-t2 | PWA share, recording and resumable offline capture | planned | deps: 0002-t1 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 | 0002-t3 | Recoverable archive, worker and demo readiness | planned | deps: 0002-t2 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
@@ -45,6 +45,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002-t1 — Draft PR returned at 7ca387349e300bdee81d61304d5cc531b3d109d3. Local Phase 1 suite and standalone Phase 0 passed. Candidate outcome partial only pending hosted CI observation. Two recorded assumptions in return handoff.
 2026-12-31 0002-t1 planned→dispatched — Implementation task node:delegated-task:command%3Amcp%3A77f4c2a8-7caa-447c-9f07-7cacd577bcd5%3Adelegate-task%3A0002-t1-impl-r1, thread thread:delegated-task:command%3Amcp%3A77f4c2a8-7caa-447c-9f07-7cacd577bcd5%3Adelegate-task%3A0002-t1-impl-r1, gpt-6.3-astra OpenAI high; worktree /home/t3box/.t3/worktrees/content-studio/t3-2970e68f-f6bb60eb3f26c0f8, started on t3/0002-t1-build-the-secure-online-capture
 2026-12-31 0002 planned→dispatched — Reviewed implementation plan dispatch starts T1. T2 and T3 follow their declared dependencies.
 2026-12-31 0002 — Plan review r2-b Alibaba Qwen4 Max APPROVED on df404e53d14022efe71215a7fa6349317a38c1bd and blob 49570af5b17995322df053a877c1d62a40067348. No remaining findings. Both seats approved. Worktree /home/t3box/.t3/worktrees/content-studio/t3-78f87d12-65cff20fcf706e04 on t3/0002-independently-recheck-the-phase-1.
