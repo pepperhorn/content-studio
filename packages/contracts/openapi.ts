@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import {
   receipt,
+  snapshot,
+  job,
   uploadStatus,
   uploadKey,
   chunkKey,
@@ -18,6 +20,7 @@ const prefix = '/v1/workspaces/{workspace}/'
 const revision = z.int().positive()
 const item = triage.extend({
   trim: trim.optional(),
+  archived: z.boolean(),
   id,
   actor: id,
   classification,
@@ -49,7 +52,7 @@ function endpoint(scope: string, response: z.ZodType, body?: z.ZodType) {
           ? [session]
           : [write ? csrf : session, { service: [] }]
   const parameters = [parameter('workspace')]
-  if (['read', 'triage', 'download'].includes(scope)) parameters.push(parameter('id'))
+  if (['read', 'triage', 'download', 'job'].includes(scope)) parameters.push(parameter('id'))
   if (scope === 'search')
     parameters.push(
       parameter('q', 'query', z.string()),
@@ -78,7 +81,7 @@ function endpoint(scope: string, response: z.ZodType, body?: z.ZodType) {
     security,
     ...(content ? { requestBody: { required: true, content } } : {}),
     responses: {
-      '200': {
+      [scope === 'snapshot' ? '202' : '200']: {
         description: 'Success',
         content:
           scope === 'download'
@@ -162,6 +165,14 @@ export const openapi = {
       get: endpoint('search', z.object({ count: z.int(), items: z.array(item) })),
     },
     [prefix + 'promotions']: { post: endpoint('promote', z.object({ id, revision }), promote) },
+    [prefix + 'snapshots']: {
+      post: {
+        ...endpoint('snapshot', job, snapshot),
+        description:
+          'Owner or editor. Queue a local workspace snapshot. Reuse requestId to retrieve the same job.',
+      },
+    },
+    [prefix + 'jobs/{id}']: { get: endpoint('job', job) },
     [prefix + 'board']: { get: endpoint('board', z.array(concept)) },
   },
 }

@@ -7,6 +7,7 @@ import { audit, authorized, issue, revoke } from './access.ts'
 const hour = 3600_000
 const operatorLifetime = Math.floor(Number.MAX_SAFE_INTEGER / 2)
 export const command = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('claim'), workspace: id, actor: id }),
   z.strictObject({ action: z.literal('bootstrap'), workspace: id, actor: id, synthetic: z.boolean() }),
   z.strictObject({
     action: z.literal('member'),
@@ -30,6 +31,13 @@ export function administer(store: Store, raw: unknown, key: string) {
   const c = command.parse(raw)
   const { workspace: w } = c
   const { db } = store
+  if (c.action === 'claim')
+    return store.atomic(() => {
+      check(!db.get(sql`SELECT 1 FROM members WHERE workspace=${w}`), 403)
+      db.run(sql`INSERT INTO members VALUES (${w},${c.actor},'owner')`)
+      audit(store, w, c.actor, 'claim', 200)
+      return issue(store, w, c.actor, 'operator', operatorLifetime)
+    })
   if (c.action === 'bootstrap')
     return store.atomic(() => {
       db.run(sql`INSERT INTO workspaces VALUES (${w},${+c.synthetic})`)

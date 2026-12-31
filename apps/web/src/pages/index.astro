@@ -77,6 +77,15 @@
             <label>Search inbox<input name="q" type="search" /></label>
             <div class="row"><label><input name="dismissed" type="checkbox" /> Dismissed only</label><button>Search</button></div>
           </form>
+          <section class="panel">
+            <h2>Workspace archive</h2>
+            <button id="snapshot" hidden>Request snapshot</button>
+            <form id="job" method="get">
+              <label>Snapshot job ID<input name="job" required pattern="[a-zA-Z0-9_\-]{1,80}" /></label>
+              <button>Check status</button>
+            </form>
+            <p id="archive-status" aria-live="polite"></p>
+          </section>
           <h1 id="total"></h1>
           <div id="results"></div>
           <form method="post" id="promote" class="panel">

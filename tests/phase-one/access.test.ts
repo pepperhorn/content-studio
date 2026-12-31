@@ -95,7 +95,7 @@ for (const mode of ['cli', 'mcp']) {
               'packages/cli/studio.ts',
               [...params, name],
               JSON.stringify(args),
-              status === 200 ? 0 : 1,
+              status < 400 ? 0 : 1,
             )
             assert.equal(response.status, status)
             return response.result
@@ -111,8 +111,8 @@ for (const mode of ['cli', 'mcp']) {
           )
           const [init, list, call] = await child('packages/mcp/server.ts', params, lines.join('\n'))
           assert.ok(init.result.capabilities.tools)
-          assert.equal(list.result.tools.length, 3)
-          assert.equal(call.result.isError, status !== 200)
+          assert.equal(list.result.tools.length, 5)
+          assert.equal(call.result.isError, status >= 400)
           const response = JSON.parse(call.result.content[0].text)
           assert.equal(response.status, status)
           return response.result
@@ -127,8 +127,14 @@ for (const mode of ['cli', 'mcp']) {
         assert.equal(result.items[0].id, receipt.id)
         const concept = await call('concept_promote', promotion(receipt.id))
         assert.equal(concept.revision, 1)
+        const request = { requestId: 'snapshot' }
+        const job = await call('archive_export', request, 202)
+        assert.equal(job.state, 'queued')
+        assert.deepEqual(await call('job_get', { id: job.id }), job)
         if (a === south) continue
         const operations = [
+          ['archive_export', request],
+          ['job_get', { id: job.id }],
           ['capture_create', sample()],
           ['workspace_search', {}],
           ['concept_promote', promotion(receipt.id)],
@@ -138,7 +144,13 @@ for (const mode of ['cli', 'mcp']) {
         a.admin({ action: 'revoke', id: a.auth.id })
         for (const [name, payload] of operations) {
           await call(name, payload, 403, south.w, reader)
-          await call(name, payload, name === 'workspace_search' ? 200 : 403, a.w, reader)
+          await call(
+            name,
+            payload,
+            name === 'workspace_search' || name === 'job_get' ? 200 : 403,
+            a.w,
+            reader,
+          )
           await call(name, payload, 401)
         }
       }

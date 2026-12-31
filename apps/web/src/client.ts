@@ -151,7 +151,10 @@ function renderItem(item: Item) {
   const card = document.createElement('article')
   card.className = 'panel'
   card.append(
-    element('small', names[item.classification] + ' · ' + item.actor),
+    element(
+      'small',
+      names[item.classification] + ' · ' + item.actor + (item.archived ? ' · Archived' : ''),
+    ),
     element('h2', item.title || 'Untitled'),
     element('p', item.text),
     element('p', item.url),
@@ -325,6 +328,33 @@ window.addEventListener('pageshow', (event) => {
 submit(search, async () => {
   report('')
   await refresh()
+})
+const snapshotButton = find<HTMLButtonElement>('#snapshot')
+const jobField = find<HTMLInputElement>('#job input')
+const archiveStatus = find('#archive-status')
+let snapshotRequest = crypto.randomUUID()
+snapshotButton.onclick = () =>
+  void run(async () => {
+    snapshotButton.disabled = true
+    try {
+      const job = await request('snapshots', { requestId: snapshotRequest })
+      snapshotRequest = crypto.randomUUID()
+      jobField.value = job.id
+      archiveStatus.textContent = 'Snapshot · ' + job.state
+    } finally {
+      snapshotButton.disabled = false
+    }
+  })
+submit(find<HTMLFormElement>('#job'), async (data) => {
+  archiveStatus.textContent = ''
+  const job = await request('jobs/' + encodeURIComponent(String(data.get('job'))))
+  archiveStatus.textContent =
+    'Snapshot · ' +
+    job.state +
+    ' · Attempts ' +
+    job.attempts +
+    (job.sequence ? ' · Sequence ' + job.sequence : '')
+  if (job.state === 'succeeded') await refresh()
 })
 let lastPromotion = '',
   requestId = ''
@@ -519,6 +549,7 @@ async function start() {
   login.hidden = true
   find('#studio').hidden = false
   find('[data-tab=capture]').hidden = !writable
+  snapshotButton.hidden = !writable
   staging = setupOffline(profile, request, report)
   recording = recorder(staging, () => captureId)
   await tab(writable ? 'capture' : 'inbox')

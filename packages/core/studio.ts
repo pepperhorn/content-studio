@@ -3,10 +3,18 @@ import { uploads } from './uploads.ts'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import type { Store } from '../db/index.ts'
-import { authorized, type Credential, requireIntake, revoke, sha } from './access.ts'
+import {
+  authorized,
+  snapshotPolicy,
+  type Credential,
+  requireIntake,
+  revoke,
+  sha,
+} from './access.ts'
 import { attach, load, verifyFiles } from './originals.ts'
 import {
   canonical,
+  job,
   type ChunkKey,
   type UploadKey,
   check,
@@ -28,13 +36,15 @@ function concept(store: Store, w: string, id: string) {
 }
 function item(store: Store, w: string, id: string): Item {
   const row = store.db.get<
-    Omit<Item, 'files' | 'tags' | 'dismissed' | 'trim'> & {
+    Omit<Item, 'files' | 'tags' | 'dismissed' | 'trim' | 'archived'> & {
+      archived: number
       trim: string | null
       tags: string
       dismissed: number
     }
   >(sql`
-    SELECT c.trim,c.id,c.actor,c.title,c.body AS text,c.url,c.classification,t.revision,t.tags,t.annotation,t.dismissed
+    SELECT EXISTS(SELECT 1 FROM archived WHERE workspace=c.workspace AND capture=c.id) AS archived,
+      c.trim,c.id,c.actor,c.title,c.body AS text,c.url,c.classification,t.revision,t.tags,t.annotation,t.dismissed
     FROM captures c JOIN triage t ON c.workspace=t.workspace AND c.id=t.capture
     WHERE c.workspace=${w} AND c.id=${id}`)
   check(row, 404)
@@ -46,13 +56,14 @@ function item(store: Store, w: string, id: string): Item {
   const { trim, ...data } = row
   return {
     ...data,
+    archived: !!data.archived,
     ...(trim ? { trim: JSON.parse(trim) } : {}),
     tags: JSON.parse(row.tags),
     dismissed: !!row.dismissed,
     files,
   }
 }
-function index(store: Store, w: string, id: string) {
+export function index(store: Store, w: string, id: string) {
   const c = item(store, w, id)
   const content = [c.title, c.text, c.url, c.annotation, ...c.tags].join('\n')
   store.db.run(sql`DELETE FROM inbox WHERE workspace=${w} AND capture=${id}`)
@@ -61,6 +72,13 @@ function index(store: Store, w: string, id: string) {
 
 export function studio(store: Store, w: string, auth: Credential) {
   const { db } = store
+  function status(id: string) {
+    const row = db.get(
+      sql`SELECT id,state,attempts,sequence,digest FROM snapshot_jobs WHERE workspace=${w} AND id=${id}`,
+    )
+    check(row, 404)
+    return job.parse(row)
+  }
   function commit(actor: string, input: Capture, sources: (Buffer | string)[]): Receipt {
     const { captureId, classification, title, text, url, files, trim } = input
     const digest = sha(canonical(input))
@@ -80,6 +98,19 @@ export function studio(store: Store, w: string, auth: Credential) {
     return { workspace: w, actor, captureId, id, digest, status: 'received' }
   }
   return {
+    snapshot: (requestId: string) =>
+      authorized(store, auth, w, 'snapshot', (p) => {
+        snapshotPolicy(store, w)
+        const prior = db.get<{ id: string }>(
+          sql`SELECT id FROM snapshot_jobs WHERE workspace=${w} AND actor=${p.actor} AND request_id=${requestId}`,
+        )
+        if (prior) return status(prior.id)
+        const id = randomUUID()
+        db.run(sql`INSERT INTO snapshot_jobs(workspace,id,actor,credential,request_id,available)
+        VALUES (${w},${id},${p.actor},${p.id},${requestId},${store.now()})`)
+        return status(id)
+      }),
+    job: (id: string) => authorized(store, auth, w, 'job', () => status(id)),
     profile: () =>
       authorized(store, auth, w, 'profile', (p) => ({
         actor: p.actor,
