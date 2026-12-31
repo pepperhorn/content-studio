@@ -1,6 +1,6 @@
-# Online capture preview
+# Capture preview
 
-Use synthetic examples on a trusted, single-user development machine. Keep the browser and server on 127.0.0.1. No recording, offline queue, archive, worker, external provider or publishing runs here. [AC2 and AC9](../specs/0002-capture-and-archive.md) still gate private intake.
+Use synthetic examples on a trusted, single-user development machine. Keep the browser and server on 127.0.0.1. Recording and offline capture use browser APIs. Archive, worker, external providers and publishing remain out of scope. [AC2 and AC9](../specs/0002-capture-and-archive.md) still gate private intake.
 
 ## Clean setup and verification
 
@@ -33,11 +33,30 @@ studio_operator '{"action":"login","workspace":"south","actor":"bob"}' "$SOUTH"
 npm start -- "$DATA"
 ```
 
-Open [the preview](http://127.0.0.1:5221). Enter `north`, choose Alice's **login** file and sign in within five minutes. Paste a note, optionally add a file, choose Synthetic and save. Wait for Received and the capture ID. A failed online submission stays in the form for retry with the same ID until discard or navigation. Reloading loses an unsaved form. In Inbox, search for a word, edit tags or annotations and save. Check Dismissed only to restore dismissed items. Select one or more ideas and promote to a new or existing concept. Reload Concepts to check source IDs. Switch or sign out, then open `south` with Bob's login file. His inbox and board start empty.
+Open [the preview](http://127.0.0.1:5222). Enter `north`, choose Alice's **login** file and sign in within five minutes. Paste a note, optionally add a file, choose Synthetic and save. Wait for Received and the capture ID. A failed online submission stays in the form for retry with the same ID until discard or navigation. Reloading loses an unsaved form. In Inbox, search for a word, edit tags or annotations and save. Check Dismissed only to restore dismissed items. Select one or more ideas and promote to a new or existing concept. Reload Concepts to check source IDs. Switch or sign out, then open `south` with Bob's login file. His inbox and board start empty.
 
 Signing in again in the same browser profile replaces the previous session. Other signed-in tabs return to sign-in. Unsaved inbox edits survive searches and saves on other cards in the same tab. They disappear on reload, sign-out or session replacement. A conflicting edit leaves your draft visible and preserves the newer saved revision.
 
 Stop with Ctrl+C. Restart with the same absolute data path. Use a fresh login file after logout or expiry. Delete consumed login files. For a disposable demo remove the dedicated temporary directory and its contents after stopping the server.
+
+## Recording and offline retry
+
+Sign in online and wait for the shell to install before disconnecting. Only the static screen, scripts, manifest and icons enter Cache Storage. On a trusted development browser check **Allow synthetic storage** for the displayed actor and workspace. Each sign-in starts with storage off. Keep that tab open to reload offline during the session. If the tab or session is lost, sign in online again as the same person in the same workspace to find pending items. No browser record authorizes a request.
+
+Choose Synthetic and press Record. Allow microphone access, pause, resume and stop. Play the original or enter both trim times in seconds and press Preview trim. Saving keeps the original intact and attaches the working range to the first audio file. Recordings stop at 62 MiB to leave room for the final slice. A slice that would cross 64 MiB is dropped. Download the original before leaving the tab if local storage is unavailable. Upload also works without a microphone or installation.
+
+With storage enabled, recording checkpoints are incomplete until Stop finishes. After an interruption you can download the available bytes or discard them. An interrupted container may be unplayable. A finished but unsent recording can be downloaded and selected through Upload after reload. Press Save to inbox to queue the capture. While offline, check for Pending and reload the same tab. Reconnect and press Retry in the foreground. Syncing changes to Received only after a matching committed receipt. Failed preserves the original. Retry also recovers a lost receipt. Discard local copy removes only the browser copy. It cannot undo a completed capture. Received does not imply archived.
+
+The 128 MiB profile budget includes metadata and every actor's pending files. Browsers may evict data or deny storage earlier. Use a separate trusted browser profile for each operator. Local Only and Cloud Eligible stay online only. The preview uses synthetic test bytes even for those policy checks.
+
+## Android device checklist
+
+Physical Android installation, the native share sheet and a hardware microphone remain untested. Automated Chromium tests submit actual multipart forms through the service worker. They do not install a native share target.
+
+1. Use Chrome on an authorized device with access to the loopback preview on that device. Keep the server bound to 127.0.0.1. A different device origin requires separate operator approval. Open the preview, choose Install app in Chrome, launch it and sign in.
+2. Use Android Share with synthetic text, a link and a supported file. Select Content Studio. Check the review, displayed workspace, title, text, reference and file names. Choose a class and Confirm share once. Verify one inbox item. Repeat with Discard. See [Chrome's share-target guide](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target).
+3. Unconfirmed shares stay in memory for at most 15 minutes. A reload or worker shutdown can lose them sooner. If signed out, sign in and share again. If the share sheet or device cannot deliver the content, use Paste or Upload.
+4. Repeat the recording and offline retry steps above using synthetic input. Record the Android and Chrome versions and outcomes separately from desktop automation.
 
 ## Local administration
 
@@ -53,11 +72,14 @@ Owners can set a different member's role to owner, editor, viewer, reviewer or p
 
 ## REST, CLI and MCP
 
-[OpenAPI 3.1](http://127.0.0.1:5221/v1/openapi.json) describes the running service. Under `/v1/workspaces/{workspace}`, exchange a login grant with POST login, same Origin and X-Studio set to login. GET profile returns the X-CSRF value for same-origin cookie writes including POST logout. The UI also sends X-CSRF on reads after loading the profile. A stale value returns 401 so a tab can detect that its session changed. Service clients send a Bearer grant instead. Each operation ID below is also its scope.
+[OpenAPI 3.1](http://127.0.0.1:5222/v1/openapi.json) describes the running service. Under `/v1/workspaces/{workspace}`, exchange a login grant with POST login, same Origin and X-Studio set to login. GET profile returns the X-CSRF value for same-origin cookie writes including POST logout. The UI also sends X-CSRF on reads after loading the profile. A stale value returns 401 so a tab can detect that its session changed. Service clients send a Bearer grant instead. Upload operations share the capture scope. Other operation IDs below are their scopes.
 
 | Operation | Route | Result |
 | --- | --- | --- |
 | capture | POST captures | workspace, actor, captureId, server id, digest and received status |
+| beginUpload | POST uploads | committed receipt or digest and next sequence per file |
+| uploadChunk | POST chunks | next sequence for this file |
+| finalizeUpload | POST finalize | committed capture receipt |
 | search | GET search?q=word&dismissed=false | count and items from that triage state |
 | read | GET captures/{id} | capture, original descriptors and triage revision |
 | triage | PATCH captures/{id} | updated item after replacing tags, annotation and dismissed with current revision |
@@ -65,15 +87,21 @@ Owners can set a different member's role to owner, editor, viewer, reviewer or p
 | promote | POST promotions | concept id and revision |
 | board | GET board | concepts with source IDs and strictest linked class |
 
-Use JSON and a Content-Length. For files send multipart/form-data with a JSON string field named metadata and ordered file parts named file. Each descriptor in metadata.files contains format, length in bytes and lowercase SHA-256 digest. The server checks bytes and format signatures without decoding media. Text, JPEG, PNG, WAV, MP3, Ogg, MP4, WebM and PDF use lowercase format names. All files download as opaque attachments. URLs remain text. The caps are four files, 64 MiB each, 128 MiB total, 512 bytes for title, 64 KiB for text and 4 KiB for URL. Up to four simultaneous multipart requests reserve 128 MiB of payload each per workspace. Incomplete requests leave no persistent staging. Startup removes unreferenced originals under the database write lock.
+Use JSON and a Content-Length. For files send multipart/form-data with a JSON string field named metadata and ordered file parts named file. Each descriptor in metadata.files contains format, length in bytes and lowercase SHA-256 digest. The server checks bytes and format signatures without decoding media. Text, JPEG, PNG, WAV, MP3, Ogg, MP4, WebM and PDF use lowercase format names. All files download as opaque attachments. URLs remain text. The caps are four files, 64 MiB each, 128 MiB total, 512 bytes for title, 64 KiB for text and 4 KiB for URL. Online multipart requests reserve 128 MiB each from the same 512 MiB workspace budget as resumable staging. Incomplete online requests leave no persistent staging. Startup removes unreferenced originals under the database write lock.
 
-CLI and MCP share three commands. Pass the service file path and loopback port. The CLI takes one JSON argument object on standard input and returns status and result. Optional bytes is an ordered array of base64 strings matching input.files. Start the stdio MCP server with `node packages/mcp/server.ts "$SERVICE" 5221` and use tools/list and tools/call with the same names and arguments.
+CLI and MCP share three commands. Pass the service file path and loopback port. The CLI takes one JSON argument object on standard input and returns status and result. Optional bytes is an ordered array of base64 strings matching input.files. Start the stdio MCP server with `node packages/mcp/server.ts "$SERVICE" 5222` and use tools/list and tools/call with the same names and arguments.
 
 ```sh
-studio_call() { node packages/cli/studio.ts "$SERVICE" 5221 "$1"; }
+studio_call() { node packages/cli/studio.ts "$SERVICE" 5222 "$1"; }
 echo '{"workspace":"north","input":{"captureId":"memo","classification":"synthetic","text":"paper sail"}}' | studio_call capture_create
 echo '{"workspace":"north","input":{"q":"sail"}}' | studio_call workspace_search
 echo '{"workspace":"north","input":{"requestId":"idea","sources":["SERVER_ID"],"target":{"title":"Sail"}}}' | studio_call concept_promote
 ```
 
 Replace SERVER_ID with the returned id. To extend a concept, supply conceptId and revision in target instead of title. Identical captureId or requestId retries by the same workspace and actor return the original result. Changed input and stale revisions return 409. Errors include error and requestId. Status 400 means invalid input, 401 requires authentication, 403 denies access, 404 covers missing and foreign IDs, 413 indicates size and 429 indicates upload capacity.
+
+## Resumable protocol
+
+POST the same JSON capture metadata to uploads for Synthetic only. Optional trim contains start and end in seconds. A pending result has the request digest and an ordered next array. For each file send chunks in order from its next sequence, starting at zero. Use application/octet-stream, 1 MiB except for the final remainder. Query fields are captureId, digest, file (zero-based), sequence and chunkDigest (lowercase SHA-256 of the chunk). Identical repeats are harmless. Send captureId and digest as JSON to finalize. An identical begin or finalize after commit returns the same receipt. Changed metadata or conflicting chunk reuse returns 409.
+
+The server reserves declared file bytes plus metadata in SQLite. Unfinished uploads expire after 24 hours idle. Start with uploads again to resume or recreate an expired reservation. Retry from the same browser account and workspace. Class policy, membership and the current session or service scope are checked again on each step. The browser keeps pending data until the matching receipt or an explicit discard.

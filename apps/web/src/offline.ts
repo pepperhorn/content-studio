@@ -1,4 +1,4 @@
-import {find} from './dom.ts'
+import { find } from './dom.ts'
 import { eligible, queue, type Profile, type RequestStudio, type Row } from './queue.ts'
 
 const binding = 'studio-offline'
@@ -66,7 +66,11 @@ export function setupOffline(
           const incomplete = row.state === 'incomplete'
           status.textContent =
             messages.get(row.id) ??
-            (incomplete ? 'Incomplete · recording interrupted' : 'Pending · saved on device')
+            (incomplete
+              ? 'Incomplete · recording interrupted'
+              : row.state === 'draft'
+                ? 'Recording · download to finish via Upload'
+                : 'Pending · saved on device')
           const actions = document.createElement('div')
           actions.className = 'row'
           function action(label: string, run: () => Promise<void>) {
@@ -76,7 +80,15 @@ export function setupOffline(
             button.onclick = () => void run()
             actions.append(button)
           }
-          if (!incomplete) action('Retry', () => sync(row))
+          if (row.state === 'pending') action('Retry', () => sync(row))
+          else
+            action('Download recording', async () => {
+              const a = document.createElement('a')
+              a.download = row.files[0].name
+              a.href = URL.createObjectURL(row.files[0])
+              a.click()
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+            })
           action('Discard local copy', async () => {
             try {
               await pending.remove(row)
@@ -114,7 +126,7 @@ export function setupOffline(
   }
   if (eligible(profile)) {
     panel.hidden = false
-    find('#owner').textContent = profile.actor+' in '+profile.workspace
+    find('#owner').textContent = profile.actor + ' in ' + profile.workspace
     toggle.checked = offlineProfile(profile.workspace)?.actor === profile.actor
     storage.textContent =
       '128 MiB per browser profile. The browser may evict pending items. Keep this tab open for offline reload.'

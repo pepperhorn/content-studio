@@ -16,7 +16,7 @@ export type Profile = {
   expires: number
 }
 export type RequestStudio = (path: string, body?: unknown) => Promise<unknown>
-type Pending = { input: Capture; files: File[]; state: 'pending' | 'incomplete' }
+type Pending = { input: Capture; files: File[]; state: 'pending' | 'incomplete' | 'draft' }
 export type Row = Pending & { workspace: string; actor: string; size: number; id: string }
 
 export function eligible(p: Profile) {
@@ -28,7 +28,7 @@ export function eligible(p: Profile) {
 }
 export async function digest(blob: Blob) {
   const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
-  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 function open() {

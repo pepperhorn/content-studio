@@ -1,3 +1,4 @@
+import { recorder } from './record.ts'
 import { setupOffline, offlineProfile, resetBrowser, remember, lastWorkspace } from './offline.ts'
 import { digest, type Profile } from './queue.ts'
 import { takeShare, review, fallback } from './share.ts'
@@ -10,7 +11,7 @@ import {
   type Class,
 } from '../../../packages/contracts/domain.ts'
 
-import {find} from './dom.ts'
+import { find } from './dom.ts'
 const login = find<HTMLFormElement>('#login')
 const capture = find<HTMLFormElement>('#intake')
 const search = find<HTMLFormElement>('#search')
@@ -318,6 +319,8 @@ const formats: Record<string, Capture['files'][number]['format']> = {
   oga: 'ogg',
 }
 let captureId = crypto.randomUUID()
+let recording: ReturnType<typeof recorder>
+let keepPending = false
 let expires = 0
 let expiryTimer = 0
 function expired() {
@@ -331,6 +334,9 @@ window.addEventListener('pagehide', () => {
   if (expires) capture.reset()
 })
 capture.onreset = () => {
+  recording.reset(keepPending)
+  keepPending = false
+  find('#recorder').hidden = false
   captureId = crypto.randomUUID()
   clearTimeout(expiryTimer)
   expires = 0
@@ -351,6 +357,7 @@ async function showShare(id: string) {
   expires = share.expires
   if (expired()) return
   expiryTimer = window.setTimeout(expired, expires - Date.now())
+  find('#recorder').hidden = true
   review(capture, share)
   find('#heading').textContent = 'Review share'
   find('#review').hidden = false
@@ -367,6 +374,8 @@ submit(capture, async (data) => {
   if (expired()) return
   const id = captureId
   const files = data.getAll('files').filter((f): f is File => f instanceof File && !!f.name)
+  const original = recording.file()
+  if (original) files.unshift(original)
   if (
     files.length > 4 ||
     files.some((f) => f.size > 64 * 1024 ** 2) ||
@@ -389,12 +398,14 @@ submit(capture, async (data) => {
     url: data.get('url'),
     classification: data.get('classification'),
     files: info,
+    trim: recording.edit(),
   })
   if (!parsed.success || !profile.classes.includes(parsed.data.classification))
     throw new Error('Check content, file sizes and classification.')
   if (id !== captureId || expired()) return
   if (stage) {
     const row = await staging.pending.put({ input: parsed.data, files, state: 'pending' })
+    keepPending = true
     capture.reset()
     report('Pending · saved on device')
     await staging.draw()
@@ -452,6 +463,7 @@ async function start() {
   find('#studio').hidden = false
   find('[data-tab=capture]').hidden = !writable
   staging = setupOffline(profile, request, report)
+  recording = recorder(staging, () => captureId)
   await tab(writable ? 'capture' : 'inbox')
   if (shareId) await showShare(shareId)
 }

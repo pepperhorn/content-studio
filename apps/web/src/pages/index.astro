@@ -49,6 +49,26 @@
           <label>Upload files<input name="files" type="file" multiple /></label>
           <p>Up to four files, 64 MiB each and 128 MiB total. Text, JPEG, PNG, PDF, WAV, MP3, Ogg, MP4 or WebM.</p>
           <label>Classification<select required name="classification"></select></label>
+          <section id="recorder">
+            <div class="row">
+              <button type="button" id="record" class="light">Record</button>
+              <button type="button" id="pause" hidden>Pause</button>
+              <button type="button" id="stop" hidden>Stop</button>
+              <small>Auto-stop at 62 MiB</small>
+            </div>
+            <p id="recording" aria-live="polite"></p>
+            <small id="checkpoint"></small>
+            <div id="player" hidden>
+              <audio id="audio" controls aria-label="Original recording"></audio>
+              <a id="download">Download original recording</a>
+              <p>Optional trim in seconds. Leave both fields blank for the full recording.</p>
+              <div class="row">
+                <label>Start<input type="number" id="from" step="any" min="0" /></label>
+                <label>End<input type="number" id="to" step="any" min="0" /></label>
+                <button type="button" class="light" id="preview">Preview trim</button>
+              </div>
+            </div>
+          </section>
           <div class="row"><button id="save">Save to inbox</button><button type="reset" class="light">Discard</button></div>
           </form>
         </section>
@@ -90,6 +110,8 @@
   nav { border-bottom:1px solid #bfcfc6; margin:1.3rem 0 }
   nav button { flex:1; color:#57706c; background:transparent; border-radius:0; border-bottom:3px solid transparent; padding:.8rem .2rem }
   nav button[aria-current] { border-color:#c7552a; color:#153d36 }
+  #recorder { border-top:1px solid #d6ddd2; margin-top:1rem; padding-top:1rem }
+  audio { width:100% }
   #notice, #review { border-left:3px solid #c7552a; padding:.6rem 1rem; background:#fffefa }
   #storage { font-size:.84rem }
   #pending article { padding:1rem }
