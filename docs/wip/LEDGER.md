@@ -17,7 +17,6 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t1, 0002-t2, 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
-| 0002-t1 | Authenticated online capture and inbox | ready | human: confirm Phase 1 check policy and approve merge of PR #2 at 86a118421156573707248f995e76a0583e8516bf | gated | codex/gpt-6.3-astra | orch/0002-t1-online-capture | https://github.com/pepperhorn/content-studio/pull/2 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t1-online-capture--lead-to-impl.md | 2026-12-31 |
 | 0002-t2 | PWA share, recording and resumable offline capture | planned | lead: delegate | gated | codex/gpt-6.3-astra | orch/0002-t2-offline-capture |  |  |  | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t2-offline-capture--lead-to-impl.md | 2026-12-31 |
 | 0002-t3 | Recoverable archive, worker and demo readiness | planned | deps: 0002-t2 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
@@ -25,6 +24,7 @@ Next ID: 0003
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0002-t1 | Authenticated online capture and inbox | https://github.com/pepperhorn/content-studio/pull/2 | 2026-12-31 | PR https://github.com/pepperhorn/content-studio/pull/2 merged at 2d7213e6a84441bc814578797d013c34dad6eacb after both required hosted checks and exact-head approval. Combined Phase 0 and Phase 1 verification passed on candidate and merged main. No worktrees kept. Deferred review items recorded in Cleanup. T2 unblocked. |
 | 0001 | Phase 0 local runtime spike | https://github.com/pepperhorn/content-studio/pull/1 | 2026-12-31 | PR #1 https://github.com/pepperhorn/content-studio/pull/1 merged at f814ee25b869389356b2e603fb413127a7768933. Required hosted Phase 0 build and test passed. Candidate merged into f545b60 and main f814ee2 both passed cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test. No worktrees kept. This verifies the local runtime, with no live deployment verification. |
 
 ## Suggestions
@@ -55,6 +55,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002-t1 ready→closed — PR https://github.com/pepperhorn/content-studio/pull/2 merged at 2d7213e6a84441bc814578797d013c34dad6eacb after both required hosted checks and exact-head approval. Combined Phase 0 and Phase 1 verification passed on candidate and merged main. No worktrees kept. Deferred review items recorded in Cleanup. T2 unblocked. GBrain: projects/content-studio/outcomes/0002-t1-online-capture
 2026-12-31 0002-t1 in-review→ready — Both hosted checks and both delta reviews passed. Gate recorded human, 1763 counted lines, high risk, two-way, targeted verification, protected auth/schema/CI/dependencies and deployment on merge. Ask for exact-head merge, both check names and both local verification commands.
 2026-12-31 0002-t1 — review: round=2 seat=b coverage=delta, thread thread:delegated-task:command%3Amcp%3A77f4c2a8-7caa-447c-9f07-7cacd577bcd5%3Adelegate-task%3A0002-t1-review-r2-b, Alibaba, sha=86a118421156573707248f995e76a0583e8516bf, https://github.com/pepperhorn/content-studio/pull/2#pullrequestreview-6571800062
 2026-12-31 0002-t1 — review: round=2 seat=a coverage=delta, thread thread:delegated-task:command%3Amcp%3A77f4c2a8-7caa-447c-9f07-7cacd577bcd5%3Adelegate-task%3A0002-t1-review-r2-a, Anthropic, sha=86a118421156573707248f995e76a0583e8516bf, https://github.com/pepperhorn/content-studio/pull/2#pullrequestreview-6571782474
