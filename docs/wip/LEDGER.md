@@ -17,6 +17,10 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | planned | lead: dispatch T1 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
+| 0002-t1 | Authenticated online capture and inbox | planned | lead: delegate | gated | codex/gpt-6.3-astra | orch/0002-t1-online-capture | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t1-online-capture--lead-to-impl.md | 2026-12-31 |
+| 0002-t2 | PWA share, recording and resumable offline capture | planned | deps: 0002-t1 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
+| 0002-t3 | Recoverable archive, worker and demo readiness | planned | deps: 0002-t2 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
+
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
