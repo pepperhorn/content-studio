@@ -14,7 +14,7 @@ Next ID: 0002
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-| 0001 | Phase 0 local runtime spike | in-review | lead: run the gate | gated | codex/gpt-6.3-astra | orch/0001-phase-zero | https://github.com/pepperhorn/content-studio/pull/1 | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | docs/handoffs/2026-12-31-0001-phase-zero--lead-to-impl.md | 2026-12-31 |
+| 0001 | Phase 0 local runtime spike | ready | human: confirm check policy and approve merge of PR #1 at 6444724455d59de35114addab44def5dd1f59f8c | gated | codex/gpt-6.3-astra | orch/0001-phase-zero | https://github.com/pepperhorn/content-studio/pull/1 | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | docs/handoffs/2026-12-31-0001-phase-zero--lead-to-impl.md | 2026-12-31 |
 
 ## Done / closed
 
@@ -39,6 +39,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0001 in-review→ready — Hosted Phase 0 build and test passed. Gate outcome human, low risk, 292 lines, targeted tests, protected CI and dependencies, merge deploys. Approval and exact checks/local verify policy requested for the current revision.
 2026-12-31 0001 — review: round=2 seat=a coverage=delta, thread thread:delegated-task:command%3Amcp%3A0e5286fd-d67f-4b57-ad40-a3895cd54c7d%3Adelegate-task%3A0001-review-r2-a, Anthropic, sha=6444724455d59de35114addab44def5dd1f59f8c, https://github.com/pepperhorn/content-studio/pull/1#pullrequestreview-6570554381
 2026-12-31 0001 dispatched→in-review — PR head 6444724455d59de35114addab44def5dd1f59f8c, 292 lines, one seat, CI passed. Two recorded assumptions. High tier delta review task node:delegated-task:command%3Amcp%3A0e5286fd-d67f-4b57-ad40-a3895cd54c7d%3Adelegate-task%3A0001-review-r2-a, thread thread:delegated-task:command%3Amcp%3A0e5286fd-d67f-4b57-ad40-a3895cd54c7d%3Adelegate-task%3A0001-review-r2-a, claude-sonnet-5-6 Anthropic. Worktree /home/t3box/.t3/worktrees/content-studio/t3-79cec9cd-323564ba7755a003, starting branch t3/0001-review-phase-0-ci-revision.
 2026-12-31 0001 — PR #1 CI revision 6444724455d59de35114addab44def5dd1f59f8c adds only workflow and return evidence. Phase 0 build and test passed on GitHub Actions: https://github.com/pepperhorn/content-studio/actions/runs/52906120065/job/163792228966. Prior approval applied to b2059b22cd99f2280d76b1bc58280131a30283d8 only.
