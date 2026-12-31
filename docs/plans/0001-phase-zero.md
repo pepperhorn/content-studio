@@ -24,7 +24,7 @@ The test listener binds to `127.0.0.1` on an ephemeral port. This harness needs 
 - **Risk:** high for review because the fixture tests access checks across processes.
 - **Owns:** `spikes/phase-zero/**` and this task's handoffs.
 - **Acceptance:** All checks below.
-- **Verify:** Run whole-item verification from a clean checkout and include the observed HTTP, search, database, worker and cleanup assertions in the return handoff.
+- **Verify:** Run whole-item verification from a clean checkout. The npm test script builds the SSR bundle before it starts the harness. Include the observed HTTP, search, database, worker and cleanup assertions in the return handoff.
 
 1. Build Astro 7 SSR with the pinned Node adapter. Use harness-held subjects injected through middleware locals. Request headers, cookies, URLs and bodies cannot select the subject. Missing identity returns 401 even when a client supplies an identity header. A conflicting header returns 401. A subject requesting a foreign workspace receives 403. Denials include no fixture data.
 2. Write two distinct fixture records through the local service. Confirm FTS5 matches both with the same term before applying the workspace filter. Check both principals against both workspaces. Authorized results must contain exactly the expected record. Filter by workspace in SQL and check that no fixture marker appears in public client output.
