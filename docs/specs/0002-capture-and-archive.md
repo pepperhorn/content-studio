@@ -1,6 +1,6 @@
 # 0002 — Secure capture and archive
 
-- **Status:** draft
+- **Status:** approved
 - **Ledger:** 0002
 - **Author:** lead · **Date:** 2026-12-31
 - **Autonomy:** gated

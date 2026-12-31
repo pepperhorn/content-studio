@@ -1,6 +1,6 @@
 # Plan 0002 — Secure capture and archive
 
-- **Status:** draft
+- **Status:** approved
 - **Spec:** [Secure capture and archive](../specs/0002-capture-and-archive.md)
 - **Base:** main @ 42cf69b
 - **Verification (whole item):** `npm ci --ignore-scripts --no-audit --no-fund && npm run verify:phase1`
