@@ -14,7 +14,7 @@ Next ID: 0002
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-| 0001 | Phase 0 local runtime spike | planned | lead: review plan | gated | codex/gpt-6.3-astra | | | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | | 2026-12-31 |
+| 0001 | Phase 0 local runtime spike | planned | review 0001-planreview-r1-a, 0001-planreview-r1-b | gated | codex/gpt-6.3-astra | | | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | | 2026-12-31 |
 
 ## Done / closed
 
@@ -39,3 +39,4 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0001 — Plan commit 5bec94494a475e02239329c4d0713e0d6a4137a3, blob c110a1e3b44e2bd1cf891765afb99157887bccc4. Seat a Anthropic claude-sonnet-5-6 task node:delegated-task:command%3Amcp%3A34b40ad8-5656-41de-8c9d-7fbfd0199edf%3Adelegate-task%3A0001-planreview-r1-a thread thread:delegated-task:command%3Amcp%3A34b40ad8-5656-41de-8c9d-7fbfd0199edf%3Adelegate-task%3A0001-planreview-r1-a. Seat b Alibaba qwen4-max task node:delegated-task:command%3Amcp%3A34b40ad8-5656-41de-8c9d-7fbfd0199edf%3Adelegate-task%3A0001-planreview-r1-b thread thread:delegated-task:command%3Amcp%3A34b40ad8-5656-41de-8c9d-7fbfd0199edf%3Adelegate-task%3A0001-planreview-r1-b.
