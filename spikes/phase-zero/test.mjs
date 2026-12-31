@@ -24,22 +24,27 @@ function checkClientFiles() {
 }
 
 async function checkHttp(resources, db) {
-  // Only the harness sets the next subject. Requests run one at a time.
-  let subject
-  const server = createServer((req, res) => handler(req, res, () => res.end(), {
-    subject,
-    search: (actor, workspace) => search(db, actor, workspace),
-  }))
+  let nextSubject
+  const server = createServer((req, res) => {
+    const subject = nextSubject
+    nextSubject = undefined
+    return handler(req, res, () => res.end(), {
+      subject,
+      search: (actor, workspace) => search(db, actor, workspace),
+    })
+  })
   resources.defer(async () => {
+    const closed = server[Symbol.asyncDispose]()
     server.closeAllConnections()
-    await server[Symbol.asyncDispose]()
+    await closed
     assert.equal(server.listening, false)
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const url = `http://127.0.0.1:${server.address().port}/`
 
-  async function request(workspace, status, body, options = {}) {
+  async function request(subject, workspace, status, body, options = {}) {
+    nextSubject = subject
     const response = await fetch(`${url}?workspace=${workspace}`, {
       redirect: 'error', signal: AbortSignal.timeout(5000), ...options,
     })
@@ -52,28 +57,28 @@ async function checkHttp(resources, db) {
       assert.equal(html, '')
     }
     assert.doesNotMatch(JSON.stringify([...response.headers]), /amber|violet/)
-    console.log(subject ?? 'anonymous', workspace, options.headers?.['x-user'] ?? '-', status, body ?? 'empty')
+    const header = options.headers?.['x-user']
+    console.log(subject ?? 'anonymous', workspace, header ? 'x-user=' + header : '', status, body ?? 'empty')
   }
 
-  await request('a', 401)
-  await request('a', 401, null, { headers: { 'x-user': 'one' } })
+  await request(undefined, 'a', 401)
+  await request(undefined, 'a', 401, null, { headers: { 'x-user': 'one' } })
   const forged = {
     method: 'POST', headers: { cookie: 'subject=one', 'content-type': 'application/json' },
     body: JSON.stringify({ subject: 'one' }),
   }
-  await request('a&subject=one', 401, null, forged)
+  await request(undefined, 'a&subject=one', 401, null, forged)
 
   for (const owner of fixtures) {
-    subject = owner.actor
+    const subject = owner.actor
     const other = fixtures.find(fixture => fixture.actor !== subject)
     assert.deepEqual(search(db, subject, owner.workspace), [{ body: owner.body }])
     assert.equal(search(db, subject, other.workspace), null)
-    await request(owner.workspace, 200, owner.body)
-    await request(other.workspace, 403)
-    await request(owner.workspace, 401, null, { headers: { 'x-user': other.actor } })
+    await request(subject, owner.workspace, 200, owner.body)
+    await request(subject, other.workspace, 403)
+    await request(subject, owner.workspace, 401, null, { headers: { 'x-user': other.actor } })
   }
-  subject = 'two'
-  await request('a&subject=one', 403, null, forged)
+  await request('two', 'a&subject=one', 403, null, forged)
 }
 
 const failure = new Error('controlled failure between jobs')
