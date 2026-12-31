@@ -1,0 +1,45 @@
+{
+  "name": "content-studio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.13.1"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build --root apps/web",
+    "typecheck": "tsc && ASTRO_TELEMETRY_DISABLED=1 astro check --root apps/web",
+    "lint": "biome lint packages apps/web/src apps/web/*.ts scripts/phase-one tests/phase-one",
+    "operator": "node packages/cli/operator.ts",
+    "start": "node apps/web/start.ts",
+    "studio": "node packages/cli/studio.ts",
+    "mcp": "node packages/mcp/server.ts"
+  },
+  "dependencies": {
+    "@astrojs/node": "11.2.3",
+    "astro": "7.5.5",
+    "better-sqlite3": "13.2.0",
+    "busboy": "1.6.0",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@biomejs/biome": "2.6.12",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/busboy": "1.5.5",
+    "@types/node": "26.6.12",
+    "playwright": "1.66.1",
+    "secretlint": "15.5.0",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "svgo": {
+      "css-what": "8.1.0",
+      "css-select": "7.0.0"
+    }
+  }
+}
