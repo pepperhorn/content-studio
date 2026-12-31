@@ -10,8 +10,10 @@
   "LEAD_OPTIONS": {
     "reasoningEffort": "high"
   },
-  "VERIFY_CMD": "TODO: set verify command",
-  "REQUIRED_CHECKS": null,
+  "VERIFY_CMD": "cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test",
+  "REQUIRED_CHECKS": [
+    "Phase 0 build and test"
+  ],
   "WORKTREE_SETUP": "",
   "PORT_BASE": "5200",
   "REMOTE": "origin",
@@ -79,5 +81,6 @@
   "PROTECTED_PATHS": [
     "packages/core/**",
     "packages/adapters/**"
-  ]
+  ],
+  "VERIFY_CONFIRMED": "cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test"
 }
