@@ -74,5 +74,10 @@
   "EXTRA_REVIEW_PROVIDER": "claudeAgent_alibaba",
   "EXTRA_REVIEW_MODEL": "qwen4-max",
   "EXTRA_REVIEW_OPTIONS": {},
-  "kitVersion": "v14"
+  "kitVersion": "v14",
+  "MERGE_DEPLOYS": "yes",
+  "PROTECTED_PATHS": [
+    "packages/core/**",
+    "packages/adapters/**"
+  ]
 }
