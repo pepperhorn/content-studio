@@ -15,7 +15,7 @@ Next ID: 0003
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 
-| 0002 | Phase 1 secure capture and archive | proposed | lead: prepare approval | gated | lead |  |  |  |  | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md |  | 2026-12-31 |
+| 0002 | Phase 1 secure capture and archive | proposed | human: approve Phase 1 spec and draft plan | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
 ## Done / closed
 
@@ -41,6 +41,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002 — Reviewed spec is unchanged. Ask for one scope, plan and autonomy approval before independent plan review.
 2026-12-31 0002 — Spec review: APPROVED, reviewer Anthropic, spec blob d7a40db98990eef125e58e931ab45f04eb235839. R2a-1 through R2a-11 resolved. N1 record and compare classification at restore; N2 keep existing data locally recoverable under current permissions while disabling new intake/replay and remote writes; N3 encrypt original-object backups too. Record these checks in the draft plan without editing the reviewed spec. Worktree /home/t3box/.t3/worktrees/content-studio/t3-387ce916-7a3daa722c6f8333 on t3/0002-confirm-capture-policy-and-verifier.
 2026-12-31 0002 — Spec revision 42cf69bf92fa0bc7c84dab8ba84242ebf886678c blob d7a40db98990eef125e58e931ab45f04eb235839 addresses R2a-1 through R2a-11. Anthropic Claude Sonnet 5.6 review task node:delegated-task:command%3Amcp%3Af73682c7-6940-45cd-9333-1b19e19b83fb%3Adelegate-task%3A0002-specreview-r3 thread thread:delegated-task:command%3Amcp%3Af73682c7-6940-45cd-9333-1b19e19b83fb%3Adelegate-task%3A0002-specreview-r3.
 2026-12-31 0002 — Spec review: REVISE, reviewer Anthropic, spec blob c387b479c57d1aceb0fbe430c24746d3fbf140a9. R2a-1 through R2a-6 remaining: inherited policy, explicit class enforcement, expiry, committed receipts, successful share cases and offline verifier. R2a-7 through R2a-11 accepted as clarifications. Worktree /home/t3box/.t3/worktrees/content-studio/t3-e603e923-e94d1bb4598dbf3a on t3/0002-confirm-capture-and-restore-spec.
