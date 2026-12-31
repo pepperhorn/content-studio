@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Content Studio · Capture</title>
-    <link rel="icon" href="data:," />
+
   </head>
   <body>
     <header>
@@ -12,12 +12,12 @@
       <small>Local preview</small>
     </header>
     <main>
-      <form id="login" class="panel">
+      <form method="post" id="login" class="panel">
         <small>Workspace access</small>
         <h1>Open your studio</h1>
         <p>Use a one-time grant from the local operator. This preview is for synthetic examples only.</p>
         <label>Workspace<input name="workspace" required maxlength="80" pattern="[a-zA-Z0-9_\-]+" /></label>
-        <label>Login grant<input name="grant" type="password" required autocomplete="off" /></label>
+        <label>Login grant file<input name="grant" type="file" accept=".grant" required /></label>
         <button>Sign in</button>
       </form>
       <section id="studio" hidden>
@@ -30,7 +30,7 @@
           <button data-tab="inbox">Inbox</button>
           <button data-tab="board">Concepts</button>
         </nav>
-        <form id="capture" class="panel">
+        <form method="post" id="capture" class="panel">
           <small>Online capture</small>
           <h1>Save an idea</h1>
           <label>Title<input name="title" placeholder="Give this idea a name" /></label>
@@ -42,13 +42,13 @@
           <div class="row"><button>Save to inbox</button><button type="reset" class="light">Discard</button></div>
         </form>
         <section id="inbox" hidden>
-          <form id="search" class="panel">
+          <form method="post" id="search" class="panel">
             <label>Search inbox<input name="q" type="search" /></label>
             <div class="row"><label><input name="dismissed" type="checkbox" /> Dismissed only</label><button>Search</button></div>
           </form>
           <h1 id="total"></h1>
           <div id="results"></div>
-          <form id="promote" class="panel">
+          <form method="post" id="promote" class="panel">
             <h2>Promote selected ideas</h2>
             <label>Destination<select name="destination"></select></label>
             <label>New concept title<input name="title" required /></label>
@@ -91,6 +91,6 @@
   button:hover { filter:brightness(.91) }
   button:disabled { opacity:.55; cursor:wait }
   a { color:#155d50; display:block; margin-bottom:.5rem }
-  output:not(:empty) { position:fixed; inset:auto 1rem 1rem; margin:auto; max-width:38rem; border-radius:.7rem; background:#143c34; color:white; padding:.9rem; font-size:.9rem }
+  output:not(:empty) { pointer-events:none; position:fixed; inset:auto 1rem 1rem; margin:auto; max-width:38rem; border-radius:.7rem; background:#143c34; color:white; padding:.9rem; font-size:.9rem }
   output[data-error=true] { background:#923810 }
 </style>

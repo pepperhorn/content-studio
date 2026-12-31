@@ -12,11 +12,12 @@
   "scripts": {
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build --root apps/web",
     "typecheck": "tsc && ASTRO_TELEMETRY_DISABLED=1 astro check --root apps/web",
-    "lint": "biome lint packages apps/web/src apps/web/*.ts scripts/phase-one tests/phase-one",
+    "lint": "biome lint --diagnostic-level=warn --error-on-warnings packages apps/web/src apps/web/*.ts tests/phase-one",
     "operator": "node packages/cli/operator.ts",
     "start": "node apps/web/start.ts",
     "studio": "node packages/cli/studio.ts",
-    "mcp": "node packages/mcp/server.ts"
+    "mcp": "node packages/mcp/server.ts",
+    "verify:phase1": "sh scripts/phase-one/verify.sh"
   },
   "dependencies": {
     "@astrojs/node": "11.2.3",

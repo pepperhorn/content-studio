@@ -7,106 +7,129 @@ import { capture, check, Fault, id, promote, search, triage } from '../../packag
 import { exchange, sha, type Credential } from '../../packages/core/access.ts'
 import { recover } from '../../packages/core/originals.ts'
 import { studio } from '../../packages/core/studio.ts'
-import type {Store} from '../../packages/db/index.ts'
-import { json,upload } from './body.ts'
+import type { Store } from '../../packages/db/index.ts'
+import { json, upload } from './body.ts'
 
-const login=z.strictObject({grant:z.string().length(43)})
-const cookieName='studio_session'
-const csrf=(value:string)=>sha('csrf:'+value)
-function credentials(req:IncomingMessage):Credential{
-  const bearer=req.headers.authorization
-  if(bearer!==undefined){
-    check(/^Bearer [\w-]{43}$/.test(bearer),401)
-    return {kind:'service',value:bearer.slice(7)}
+const login = z.strictObject({ grant: z.string().length(43) })
+const cookieName = 'studio_session'
+const csrf = (value: string) => sha('csrf:' + value)
+function credentials(req: IncomingMessage): Credential {
+  const bearer = req.headers.authorization
+  if (bearer !== undefined) {
+    check(/^Bearer [\w-]{43}$/.test(bearer), 401)
+    return { kind: 'service', value: bearer.slice(7) }
   }
-  const value=req.headers.cookie?.split(/;\s*/).find(c=>c.startsWith(cookieName+'='))?.slice(cookieName.length+1)
-  check(value,401)
-  return {kind:'session',value}
+  const value = req.headers.cookie
+    ?.split(/;\s*/)
+    .find((c) => c.startsWith(cookieName + '='))
+    ?.slice(cookieName.length + 1)
+  check(value, 401)
+  return { kind: 'session', value }
 }
-async function api(store:Store,req:IncomingMessage,res:ServerResponse,url:URL){
-  const [,version,collection,workspace,route,resource,extra]=url.pathname.split('/')
-  check(version==='v1'&&collection==='workspaces'&&extra===undefined,404)
-  const w=id.parse(workspace)
-  const method=req.method
-  const action=method+' '+route
-  if(resource!==undefined) check(['GET captures','PATCH captures','GET originals'].includes(action),404)
-  if(action==='POST login'){
-    check(req.headers.origin===url.origin && req.headers['x-studio']==='login',403)
-    const {grant}=login.parse(await json(req))
-    const session=exchange(store,w,grant)
-    res.setHeader('Set-Cookie',cookieName+'='+session.value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800')
-    return {id:session.id,expires:session.expires}
+async function api(store: Store, req: IncomingMessage, res: ServerResponse, url: URL) {
+  const [, version, collection, workspace, route, resource, extra] = url.pathname.split('/')
+  check(version === 'v1' && collection === 'workspaces' && extra === undefined, 404)
+  const w = id.parse(workspace)
+  const method = req.method
+  const action = method + ' ' + route
+  if (resource !== undefined)
+    check(['GET captures', 'PATCH captures', 'GET originals'].includes(action), 404)
+  if (action === 'POST login') {
+    check(req.headers.origin === url.origin && req.headers['x-studio'] === 'login', 403)
+    const { grant } = login.parse(await json(req))
+    const session = exchange(store, w, grant)
+    res.setHeader(
+      'Set-Cookie',
+      cookieName + '=' + session.value + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800',
+    )
+    return { id: session.id, expires: session.expires }
   }
-  const auth=credentials(req)
-  if(method!=='GET'&&auth.kind==='session'){
-    check(req.headers.origin===url.origin && req.headers['x-csrf']===csrf(auth.value),403)
+  const auth = credentials(req)
+  if (method !== 'GET' && auth.kind === 'session') {
+    check(req.headers.origin === url.origin && req.headers['x-csrf'] === csrf(auth.value), 403)
   }
-  const app=studio(store,w,auth)
-  switch(action){
-    case 'GET profile':return {...app.profile(),csrf:csrf(auth.value)}
-    case 'POST logout':{
-      const result=app.logout()
-      res.setHeader('Set-Cookie',cookieName+'=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
+  const app = studio(store, w, auth)
+  switch (action) {
+    case 'GET profile':
+      return { ...app.profile(), csrf: csrf(auth.value) }
+    case 'POST logout': {
+      const result = app.logout()
+      res.setHeader('Set-Cookie', cookieName + '=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
       return result
     }
     case 'POST captures':
       app.preflight()
-      return upload(req,w,(metadata,files)=>app.capture(capture.parse(metadata),files))
-    case 'GET captures':return app.read(id.parse(resource))
-    case 'GET search':{
-      const {q,dismissed}=search.parse({q:url.searchParams.get('q')??'',dismissed:
-        z.stringbool().parse(url.searchParams.get('dismissed')??'false')})
-      return app.search(q,dismissed)
+      return upload(req, w, (metadata, files) => app.capture(capture.parse(metadata), files))
+    case 'GET captures':
+      return app.read(id.parse(resource))
+    case 'GET search': {
+      const { q, dismissed } = search.parse({
+        q: url.searchParams.get('q') ?? '',
+        dismissed: z.stringbool().parse(url.searchParams.get('dismissed') ?? 'false'),
+      })
+      return app.search(q, dismissed)
     }
-    case 'GET originals':{
-      const bytes=app.download(id.parse(resource))
-      res.setHeader('Content-Disposition','attachment; filename="original.bin"')
-      res.setHeader('Content-Type','application/octet-stream')
+    case 'GET originals': {
+      const bytes = app.download(id.parse(resource))
+      res.setHeader('Content-Disposition', 'attachment; filename="original.bin"')
+      res.setHeader('Content-Type', 'application/octet-stream')
       return bytes
     }
-    case 'PATCH captures':return app.triage(id.parse(resource),triage.parse(await json(req)))
-    case 'POST promotions':return app.promote(promote.parse(await json(req)))
-    case 'GET board':return app.board()
-    default:throw new Fault(404)
+    case 'PATCH captures':
+      return app.triage(id.parse(resource), triage.parse(await json(req)))
+    case 'POST promotions':
+      return app.promote(promote.parse(await json(req)))
+    case 'GET board':
+      return app.board()
+    default:
+      throw new Fault(404)
   }
 }
 
-export async function preview(store:Store){
+export async function preview(store: Store) {
   recover(store)
-  const {handler}=await import(new URL('./dist/server/entry.mjs',import.meta.url).href)
-  return createServer(async(req,res)=>{
-    res.setHeader('Cache-Control','private, no-store')
-    res.setHeader('X-Content-Type-Options','nosniff')
-    res.setHeader('Referrer-Policy','no-referrer')
-    res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
-    try{
-      const host='127.0.0.1:'+req.socket.localPort
-      check(req.headers.host===host,403)
-      const origin='http://'+host
-      const url=new URL(req.url??'/',origin)
-      check(url.origin===origin && (!req.headers.origin||req.headers.origin===origin),403)
-      if(req.method==='GET' && url.pathname==='/'){
-        req.url='/'
-        await handler(req,res,()=>{res.writeHead(404).end()})
+  const { handler } = await import(new URL('./dist/server/entry.mjs', import.meta.url).href)
+  return createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+    )
+    try {
+      const host = '127.0.0.1:' + req.socket.localPort
+      check(req.headers.host === host, 403)
+      const origin = 'http://' + host
+      const url = new URL(req.url ?? '/', origin)
+      check(url.origin === origin && (!req.headers.origin || req.headers.origin === origin), 403)
+      if (req.method === 'GET' && url.pathname === '/') {
+        req.url = '/'
+        await handler(req, res, () => {
+          res.writeHead(404).end()
+        })
         return
       }
-      if(req.method==='GET' && /^\/_astro\/[\w.-]+\.js$/.test(url.pathname)){
-        res.setHeader('Content-Type','text/javascript')
-        res.end(readFileSync(new URL('./dist/client'+url.pathname,import.meta.url)))
+      if (req.method === 'GET' && /^\/_astro\/[\w.-]+\.js$/.test(url.pathname)) {
+        res.setHeader('Content-Type', 'text/javascript')
+        res.end(readFileSync(new URL('./dist/client' + url.pathname, import.meta.url)))
         return
       }
-      const result=req.method==='GET' && url.pathname==='/v1/openapi.json'?openapi:await api(store,req,res,url)
-      if(Buffer.isBuffer(result))res.end(result)
-      else{
-        res.setHeader('Content-Type','application/json')
+      const result =
+        req.method === 'GET' && url.pathname === '/v1/openapi.json'
+          ? openapi
+          : await api(store, req, res, url)
+      if (Buffer.isBuffer(result)) res.end(result)
+      else {
+        res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(result))
       }
-    }catch(e){
-      const fault=e instanceof Fault?e:new Fault(e instanceof z.ZodError?400:500)
-      if(!res.headersSent){
-        res.writeHead(fault.status,{'Content-Type':'application/json'})
-        res.end(JSON.stringify({error:fault.message,requestId:randomUUID()}))
-      }else res.destroy()
+    } catch (e) {
+      const fault = e instanceof Fault ? e : new Fault(e instanceof z.ZodError ? 400 : 500)
+      if (!res.headersSent) {
+        res.writeHead(fault.status, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ error: fault.message, requestId: randomUUID() }))
+      } else res.destroy()
     }
   })
 }
