@@ -15,7 +15,7 @@ Next ID: 0003
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 
-| 0002 | Phase 1 secure capture and archive | proposed | lead: prepare approval | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | | | 2026-12-31 |
+| 0002 | Phase 1 secure capture and archive | proposed | lead: prepare approval | gated | lead |  |  |  |  | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md |  | 2026-12-31 |
 
 ## Done / closed
 
