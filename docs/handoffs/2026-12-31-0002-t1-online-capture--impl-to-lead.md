@@ -2,10 +2,10 @@
 
 - Date 2026-12-31 · Type return · Ledger 0002-t1
 - [Dispatch and acknowledgement](2026-12-31-0002-t1-online-capture--lead-to-impl.md) · [Spec](../specs/0002-capture-and-archive.md) · [Plan T1](../plans/0002-capture-and-archive.md) · [Bulletin](0002-notes.md)
-- Branch `orch/0002-t1-online-capture` · T3 worktree `t3-2970e68f-f6bb60eb3f26c0f8` · PR base `main` · [Draft PR lookup](https://github.com/pepperhorn/content-studio/pulls?q=is%3Apr+head%3Aorch%2F0002-t1-online-capture)
+- Branch `orch/0002-t1-online-capture` · T3 worktree `t3-2970e68f-f6bb60eb3f26c0f8` · PR base `main` · [Draft PR #2](https://github.com/pepperhorn/content-studio/pull/2)
 - Base `2627ff7748f2813968c0bd0f9fcc33b49b0d22df` · commits `8ed3b6c..9ca702d` after acknowledgement · loopback port 5221
 - Lead thread `3c8f59af-73e9-4797-b2e6-7d4eeb6ff5fb` · Status closed for implementation
-- Outcome **partial** pending hosted checks. The dispatch explicitly leaves CI observation to the lead.
+- Outcome **partial**. The lead requested a local fix while reviews run against the original PR head. A push and hosted rerun are pending.
 
 ## Goal and scope
 
@@ -19,7 +19,17 @@ npm run verify:phase1
 node --test --test-name-pattern=must-not-break tests/phase-one/api.test.ts
 ```
 
-## Proof of done
+## Hosted failure and local fix
+
+The [Phase 1 browser check](https://github.com/pepperhorn/content-studio/actions/runs/52923403207/job/163848661119) at `7ca387349e300bdee81d61304d5cc531b3d109d3` failed at browser.test.ts line 76 after the migration and seven integration tests passed. The dismissed annotation differed from the submitted marker. Search left the previous count and editable card visible. Both searches matched one idea, so the test could type into the old card. The pending response then replaced that field before Save edits.
+
+- **Reproduction**. Holding the search in Playwright until after typing, then releasing it before saving, reproduced the original assertion failure. Running the revised browser test against a clean build of `7ca3873` also failed at line 85. The old editor was visible while the request was held.
+- **Fix**. Refresh clears old results and hides promotion immediately. Only the latest refresh renders the count, cards and promotion choices after search and board data arrive. The test holds the real loopback search, checks that stale controls are absent and releases the request without sleeps.
+- **Local proof**. `node --test tests/phase-one/browser.test.ts` passed against the built candidate at 390 × 844. It checked the original annotation after reload and search, the edited annotation and tags after dismissal and reload, then the annotation after restoration. A separate two-item Chromium exercise saved distinct annotations, dismissed one item and reloaded. Each filter returned exactly one matching annotation in both UI and REST.
+- **Verification**. On Ubuntu 26.04.1 x64 with Node 26.13.1, the clean install and `npm run verify:phase1` above passed. All nine tests ran, including the two-owner isolation check and the revised Chromium journey. Lint, type checks, SSR build and secret scan passed. npm audit found zero vulnerabilities.
+- **Self-check**. Reviewed the refresh callers, write permissions and timing assertions, then ran the cleanup pass. No additional findings or assumptions. Only the client, browser test and this handoff changed.
+
+## Original local proof
 
 Local candidate `9ca702d6f196a48717ad6fd4da47748c21853c4f` on Ubuntu 26.04.1 x64, Node 26.13.1, npm 11.20.0. The full run passed in the worktree and the reviewed code passed from a clean copy of the staged Phase 1 paths without build output or installed modules. Nine tests passed, none skipped. Biome, tsc, Astro check, SSR build and Secretlint passed. npm audit found zero vulnerabilities. The standalone Phase 0 clean install and npm test passed from a temporary archive of the unchanged spike, including both cleanup paths.
 
@@ -28,7 +38,7 @@ Local candidate `9ca702d6f196a48717ad6fd4da47748c21853c4f` on Ubuntu 26.04.1 x64
 - **AC4 and online AC5** passed. Tests reject invalid sizes, digests, formats, UTF-8, markup and classes before any item appears. They verify authenticated attachment bytes, orphan cleanup, 409 for changed content or metadata, and 403 after class disable including replay. Existing local reads still work. Limits use boundary values and harmless declared oversize fixtures. No full-size load or crash soak was run.
 - **AC6** passed. Tests check FTS5 after edit, dismissal and restoration, stale triage and concept revisions, repeat promotion, multiple concepts, shared original deduplication and Local Only inheritance. Audit and captured logs omit the synthetic marker.
 - **Browser** passed. [Playwright journey](../../tests/phase-one/browser.test.ts) used Chrome Headless Shell 161.0.8219.4 revision 1260 at 390 × 844. Both owners signed in, pasted a note, selected a file and class, received a receipt, searched, promoted and reloaded the board. Alice also tagged, annotated, dismissed and restored her note. Wrong workspace sign-in failed. Downgrade denied writes. Revocation sent capture, search and promotion back to sign-in. Browser requests stayed on the test origin.
-- **Hosted checks** unverified here. The lead should confirm Phase 1 build and test and Phase 0 build and test on the draft before merge. Ubuntu 24.04 CI provisions Chromium with system dependencies. Local verification installed the same shell with the host's existing libraries.
+- **Hosted checks** on the original head reported one pass and the Phase 1 failure above. The local fix has no hosted result yet.
 
 ```json
 {"workspace":"north-synthetic","actor":"alice","captureId":"memo","id":"9fc3a471-791c-4a1d-9a47-7fd858137129","digest":"6abf4734a83b3291d5574f788b34475bed406498b917ed2c94e7ebac66224e2b","status":"received"}

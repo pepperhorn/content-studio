@@ -111,21 +111,36 @@ function renderItem(item: Item) {
   card.append(form)
   return card
 }
+let refreshVersion = 0
 async function refresh() {
+  const version = ++refreshVersion
   const query = new FormData(search)
   const params = new URLSearchParams({
     q: String(query.get('q')),
     dismissed: String(query.has('dismissed')),
   })
-  const { count, items }: { count: number; items: Item[] } = await request('search?' + params)
-  find('#total').textContent = count === 1 ? '1 idea' : count + ' ideas'
-  find('#results').replaceChildren(...items.map(renderItem))
-  concepts = await request('board')
+  const total = find('#total')
+  const results = find('#results')
+  total.textContent = 'Loading ideas…'
+  results.replaceChildren()
+  promote.hidden = true
+  const [matches, board]: [{ count: number; items: Item[] }, Concept[]] = await Promise.all([
+    request('search?' + params),
+    request('board'),
+  ]).catch((error) => {
+    if (version === refreshVersion) total.textContent = 'Could not load ideas'
+    throw error
+  })
+  if (version !== refreshVersion) return
+  total.textContent = matches.count === 1 ? '1 idea' : matches.count + ' ideas'
+  results.replaceChildren(...matches.items.map(renderItem))
+  concepts = board
   destination.replaceChildren(
     new Option('New concept', ''),
     ...concepts.map((c) => new Option(c.title, c.id)),
   )
   title.disabled = false
+  promote.hidden = !writable
 }
 destination.onchange = () => {
   title.disabled = !!destination.value
@@ -262,6 +277,6 @@ if (workspace && /^[a-zA-Z0-9_-]{1,80}$/.test(workspace))
     )
     login.hidden = true
     find('#studio').hidden = false
-    find('[data-tab=capture]').hidden = promote.hidden = !writable
+    find('[data-tab=capture]').hidden = !writable
     await tab(writable ? 'capture' : 'inbox')
   })

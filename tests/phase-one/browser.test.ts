@@ -60,25 +60,60 @@ test('mobile capture, file, triage, promotion, switch, role change and session r
     await button('Save to inbox').click()
     await status.filter({ hasText: 'Received' }).waitFor()
     await button('Inbox').click()
+    if (a === alice) {
+      await label('Annotation').fill('Original note')
+      await button('Save edits').click()
+      await status.filter({ hasText: 'Edits saved' }).waitFor()
+      await page.reload()
+      await button('Inbox').click()
+      assert.equal(await label('Annotation').inputValue(), 'Original note')
+    }
     await label('Search inbox').fill('shared')
-    await button('Search').click()
+    // The unfiltered inbox already shows the same count and item as the search.
+    const release = Promise.withResolvers<void>()
+    const query = origin + '/v1/workspaces/' + a.w + '/search?*'
+    await page.route(
+      query,
+      async (route) => {
+        await release.promise
+        await route.continue()
+      },
+      { times: 1 },
+    )
+    try {
+      await Promise.all([page.waitForRequest(query), button('Search').click()])
+      assert.equal(await label('Annotation').isVisible(), false)
+      assert.equal(await page.getByText('1 idea').isVisible(), false)
+      assert.equal(await button('Promote').isVisible(), false)
+    } finally {
+      release.resolve()
+    }
     await page.getByText('1 idea').waitFor()
     await page.getByText(text, { exact: true }).waitFor()
     if (a === alice) {
+      assert.equal(await label('Annotation').inputValue(), 'Original note')
       await label('Annotation').fill(marker)
       await label('Tags').fill('blue, wind')
       await label('Dismissed').check()
       await button('Save edits').click()
       await page.getByText('0 ideas').waitFor()
+      await page.reload()
+      await button('Inbox').click()
+      await label('Search inbox').fill('shared')
       await label('Dismissed only').check()
       await button('Search').click()
       await page.getByText('1 idea').waitFor()
       assert.ok((await label('Annotation').inputValue()) === marker)
+      assert.equal(await label('Tags').inputValue(), 'blue, wind')
+      assert.ok(await label('Dismissed').isChecked())
       await label('Dismissed').uncheck()
       await button('Save edits').click()
       await page.getByText('0 ideas').waitFor()
       await label('Dismissed only').uncheck()
       await button('Search').click()
+      await page.getByText('1 idea').waitFor()
+      assert.ok((await label('Annotation').inputValue()) === marker)
+      assert.equal(await label('Dismissed').isChecked(), false)
     }
     await label('Select idea').check()
     await label('New concept title').fill('Idea by ' + a.actor)
