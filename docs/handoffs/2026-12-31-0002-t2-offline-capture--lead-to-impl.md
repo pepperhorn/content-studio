@@ -42,4 +42,4 @@ None for synthetic development. Private workload approvals and provider integrat
 
 ## Receiver ack
 
-<!-- Fill in and commit before implementing. -->
+I will extend the typed capture service and OpenAPI for bounded, resumable synthetic intake. I will add a static offline shell, confirmed shares and recording with reversible trim. I will verify restart, receipt recovery and isolation on loopback, keep private classes online only and report physical Android separately. No open questions.
