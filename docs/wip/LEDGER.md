@@ -7,12 +7,14 @@
 > GBrain: the Log line that closes a row ends with `GBrain: <slugs>`, `GBrain: none` (nothing worth keeping) or `GBrain: pending` (unreachable, still to write back).
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0001
+Next ID: 0002
 
 ## Active
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
+| 0001 | Phase 0 local runtime spike | planned | lead: review plan | gated | codex/gpt-6.3-astra | | | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | | 2026-12-31 |
 
 ## Done / closed
 
