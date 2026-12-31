@@ -3,10 +3,25 @@ import { test } from 'node:test'
 import { randomUUID } from 'node:crypto'
 import { existsSync, writeFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { Readable } from 'node:stream'
 import { sql } from 'drizzle-orm'
+import { readJson } from '../../apps/web/body.ts'
 import { recover } from '../../packages/core/originals.ts'
-import { capture, MiB } from '../../packages/contracts/domain.ts'
+import { capture, MiB, type Concept } from '../../packages/contracts/domain.ts'
 import { fixture, file, sample, promotion, upload, marker } from './fixture.ts'
+
+test('JSON reads stop at the first chunk over one MiB', async () => {
+  const value = Buffer.from('{"text":"café"}')
+  const padding = Buffer.alloc(MiB - value.length, 32)
+  assert.deepEqual(await readJson(Readable.from([value, padding])), { text: 'café' })
+  async function* overLimit() {
+    yield value
+    yield padding
+    yield Buffer.from(' ')
+    assert.fail('reader continued after exceeding the byte limit')
+  }
+  await assert.rejects(readJson(overLimit()), { status: 413 })
+})
 
 test('must-not-break: two owner views, missing and foreign IDs, exact scoped counts', async (t) => {
   const { workspace, base, origin } = await fixture(t)
@@ -113,6 +128,41 @@ test('validate bytes, formats, UTF-8 limits, inert links and audit redaction bef
   )
   assert.ok(audit.includes('alice') && audit.includes('409'))
 })
+test('promotion uses the strictest source or existing concept regardless of order', async (t) => {
+  const { workspace } = await fixture(t)
+  const synthetic = workspace('examples', 'alice')
+  const demo = await synthetic.request('captures', sample())
+  await synthetic.request('promotions', promotion(demo.id))
+  assert.equal((await synthetic.request('board'))[0].classification, 'synthetic')
+
+  const a = workspace('policy', 'alice', false)
+  const cloud = await a.request('captures', sample('cloud', 'fixture', 'cloud'))
+  const local = await a.request('captures', sample('local', 'fixture', 'local'))
+  const create = async (sources: string[], expected: string) => {
+    const result = await a.request('promotions', {
+      requestId: randomUUID(),
+      sources,
+      target: { title: 'Fixture' },
+    })
+    const concept = (await a.request('board')).find((c: Concept) => c.id === result.id)
+    assert.equal(concept.classification, expected)
+    assert.deepEqual(concept.sources, sources)
+    return result
+  }
+  await create([cloud.id, local.id], 'local')
+  await create([local.id, cloud.id], 'local')
+  await create([cloud.id], 'cloud')
+  const existing = await create([local.id], 'local')
+  await a.request('promotions', {
+    requestId: 'append',
+    sources: [cloud.id],
+    target: { conceptId: existing.id, revision: existing.revision },
+  })
+  const updated = (await a.request('board')).find((c: Concept) => c.id === existing.id)
+  assert.equal(updated.classification, 'local')
+  assert.equal(updated.revision, 2)
+})
+
 test('triage, dismissal, provenance, mixed classification, policy disable and stale revisions', async (t) => {
   const { workspace, store } = await fixture(t)
   const a = workspace('private-policy', 'alice', false)

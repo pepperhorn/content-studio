@@ -18,8 +18,16 @@ function parse(text: string) {
 export async function json(req: IncomingMessage) {
   check(req.headers['content-type'] === 'application/json')
   length(req, MiB)
+  return readJson(req)
+}
+export async function readJson(stream: AsyncIterable<Buffer>) {
   const parts: Buffer[] = []
-  for await (const part of req) parts.push(part)
+  let total = 0
+  for await (const part of stream) {
+    total += part.byteLength
+    check(total <= MiB, 413)
+    parts.push(part)
+  }
   const bytes = Buffer.concat(parts)
   check(isUtf8(bytes))
   return parse(bytes.toString())

@@ -90,9 +90,13 @@ export function requireIntake(store: Store, workspace: string, classification: C
 export function revoke(store: Store, workspace: string, id: string) {
   store.db.run(sql`DELETE FROM credentials WHERE workspace=${workspace} AND id=${id}`)
 }
-export function exchange(store: Store, workspace: string, value: string) {
+export function exchange(store: Store, workspace: string, value: string, previousSession?: string) {
   return authorized(store, { kind: 'login', value }, workspace, 'exchange', (p) => {
     revoke(store, workspace, p.id)
+    if (previousSession) {
+      store.db.run(sql`DELETE FROM credentials
+        WHERE kind='session' AND digest=${sha(previousSession)}`)
+    }
     return issue(store, workspace, p.actor, 'session', 8 * 3600_000)
   })
 }

@@ -87,7 +87,7 @@ export const openapi = {
     title: 'Content Studio',
     version: '1.0.0',
     description:
-      'Operation IDs are service scopes except login, logout and profile. Browser writes require same origin. Login needs X-Studio: login. Subsequent writes use X-CSRF from profile.',
+      'Operation IDs are service scopes except login, logout and profile. Browser writes require same origin. Login needs X-Studio: login. A successful login replaces the prior cookie session. X-CSRF from profile is required on cookie writes and checked when supplied on reads. A stale value returns 401.',
   },
   components: {
     securitySchemes: {

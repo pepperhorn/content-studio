@@ -14,6 +14,7 @@ import {
 } from '../contracts/domain.ts'
 
 type Head = { id: string; title: string; classification: Class; revision: number }
+const restriction: Record<Class, number> = { synthetic: 0, cloud: 1, local: 2 }
 function concept(store: Store, w: string, id: string) {
   const result = store.db.get<Head>(sql`SELECT id,title,classification,revision FROM concepts
     WHERE workspace=${w} AND id=${id}`)
@@ -128,7 +129,7 @@ export function studio(store: Store, w: string, auth: Credential) {
         const classes = sources.map((id) => item(store, w, id).classification)
         const existing = 'conceptId' in target ? concept(store, w, target.conceptId) : null
         if (existing) classes.push(existing.classification)
-        const classification = classes.includes('local') ? 'local' : classes[0]
+        const classification = classes.reduce((a, b) => (restriction[a] >= restriction[b] ? a : b))
         const id = existing?.id ?? randomUUID()
         const revision = (existing?.revision ?? 0) + 1
         if ('conceptId' in target) {

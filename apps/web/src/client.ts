@@ -22,8 +22,15 @@ const drafts = new Map<
 >()
 const selected = new Set<string>()
 const sessionChanges = new BroadcastChannel('studio-session')
+function resetSession() {
+  find('#studio').hidden = true
+  drafts.clear()
+  selected.clear()
+  csrf = ''
+  location.replace('/')
+}
 sessionChanges.onmessage = () => {
-  if (csrf) location.replace('/')
+  if (csrf) resetSession()
 }
 
 const base = () => '/v1/workspaces/' + encodeURIComponent(workspace) + '/'
@@ -50,7 +57,8 @@ function submit(form: HTMLFormElement, work: (form: FormData) => Promise<void>) 
 }
 async function request(path: string, body?: unknown, method = body ? 'POST' : 'GET') {
   const headers = new Headers()
-  if (body) headers.set(path === 'login' ? 'X-Studio' : 'X-CSRF', path === 'login' ? 'login' : csrf)
+  if (path === 'login') headers.set('X-Studio', 'login')
+  else if (csrf) headers.set('X-CSRF', csrf)
   if (body && !(body instanceof FormData)) headers.set('Content-Type', 'application/json')
   const response = await fetch(base() + path, {
     method,
@@ -59,7 +67,7 @@ async function request(path: string, body?: unknown, method = body ? 'POST' : 'G
   })
   const result = await response.json()
   if (!response.ok) {
-    if (response.status === 401 && csrf) location.replace('/')
+    if (response.status === 401 && csrf) resetSession()
     throw new Error(result.error)
   }
   return result
@@ -216,7 +224,7 @@ find('#switch').onclick = () =>
   void run(async () => {
     await request('logout', {})
     sessionChanges.postMessage('logout')
-    location.replace('/')
+    resetSession()
   })
 submit(search, async () => {
   report('')

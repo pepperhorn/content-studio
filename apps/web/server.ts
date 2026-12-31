@@ -13,16 +13,19 @@ import { json, upload } from './body.ts'
 const login = z.strictObject({ grant: z.string().length(43) })
 const cookieName = 'studio_session'
 const csrf = (value: string) => sha('csrf:' + value)
+function sessionCookie(req: IncomingMessage) {
+  return req.headers.cookie
+    ?.split(/;\s*/)
+    .find((c) => c.startsWith(cookieName + '='))
+    ?.slice(cookieName.length + 1)
+}
 function credentials(req: IncomingMessage): Credential {
   const bearer = req.headers.authorization
   if (bearer !== undefined) {
     check(/^Bearer [\w-]{43}$/.test(bearer), 401)
     return { kind: 'service', value: bearer.slice(7) }
   }
-  const value = req.headers.cookie
-    ?.split(/;\s*/)
-    .find((c) => c.startsWith(cookieName + '='))
-    ?.slice(cookieName.length + 1)
+  const value = sessionCookie(req)
   check(value, 401)
   return { kind: 'session', value }
 }
@@ -37,7 +40,7 @@ async function api(store: Store, req: IncomingMessage, res: ServerResponse, url:
   if (action === 'POST login') {
     check(req.headers.origin === url.origin && req.headers['x-studio'] === 'login', 403)
     const { grant } = login.parse(await json(req))
-    const session = exchange(store, w, grant)
+    const session = exchange(store, w, grant, sessionCookie(req))
     res.setHeader(
       'Set-Cookie',
       cookieName + '=' + session.value + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800',
@@ -45,8 +48,11 @@ async function api(store: Store, req: IncomingMessage, res: ServerResponse, url:
     return { id: session.id, expires: session.expires }
   }
   const auth = credentials(req)
-  if (method !== 'GET' && auth.kind === 'session') {
-    check(req.headers.origin === url.origin && req.headers['x-csrf'] === csrf(auth.value), 403)
+  if (auth.kind === 'session') {
+    const binding = req.headers['x-csrf']
+    if (method !== 'GET') check(req.headers.origin === url.origin && binding, 403)
+    // The UI also sends its profile binding on reads to detect a replaced cookie.
+    if (binding) check(binding === csrf(auth.value), 401)
   }
   const app = studio(store, w, auth)
   switch (action) {

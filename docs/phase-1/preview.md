@@ -35,6 +35,8 @@ npm start -- "$DATA"
 
 Open [the preview](http://127.0.0.1:5221). Enter `north`, choose Alice's **login** file and sign in within five minutes. Paste a note, optionally add a file, choose Synthetic and save. Wait for Received and the capture ID. A failed online submission stays in the form for retry with the same ID until discard or navigation. Reloading loses an unsaved form. In Inbox, search for a word, edit tags or annotations and save. Check Dismissed only to restore dismissed items. Select one or more ideas and promote to a new or existing concept. Reload Concepts to check source IDs. Switch or sign out, then open `south` with Bob's login file. His inbox and board start empty.
 
+Signing in again in the same browser profile replaces the previous session. Other signed-in tabs return to sign-in. Unsaved inbox edits survive searches and saves on other cards in the same tab. They disappear on reload, sign-out or session replacement. A conflicting edit leaves your draft visible and preserves the newer saved revision.
+
 Stop with Ctrl+C. Restart with the same absolute data path. Use a fresh login file after logout or expiry. Delete consumed login files. For a disposable demo remove the dedicated temporary directory and its contents after stopping the server.
 
 ## Local administration
@@ -51,7 +53,7 @@ Owners can set a different member's role to owner, editor, viewer, reviewer or p
 
 ## REST, CLI and MCP
 
-[OpenAPI 3.1](http://127.0.0.1:5221/v1/openapi.json) describes the running service. Under `/v1/workspaces/{workspace}`, exchange a login grant with POST login, same Origin and X-Studio set to login. GET profile returns the X-CSRF value for same-origin cookie writes including POST logout. Service clients send a Bearer grant instead. Each operation ID below is also its scope.
+[OpenAPI 3.1](http://127.0.0.1:5221/v1/openapi.json) describes the running service. Under `/v1/workspaces/{workspace}`, exchange a login grant with POST login, same Origin and X-Studio set to login. GET profile returns the X-CSRF value for same-origin cookie writes including POST logout. The UI also sends X-CSRF on reads after loading the profile. A stale value returns 401 so a tab can detect that its session changed. Service clients send a Bearer grant instead. Each operation ID below is also its scope.
 
 | Operation | Route | Result |
 | --- | --- | --- |

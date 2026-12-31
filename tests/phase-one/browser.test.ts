@@ -230,4 +230,42 @@ test('saving one card preserves another draft, selection and original revision',
   await signIn(bob, bob.actor, next)
   await button('Sign in').waitFor()
   assert.equal(await annotation.count(), 0)
+  const list = alice.admin({ action: 'list' })
+  assert.ok('credentials' in list && list.credentials)
+  assert.equal(list.credentials.filter((c) => c.kind === 'session').length, 0)
+})
+
+test('replacing a member session resets a tab even without a UI notification', async (t) => {
+  const { page, origin, alice, label, button, signIn } = await mobilePreview(t)
+  alice.admin({ action: 'member', actor: 'sam', role: 'editor' })
+  await alice.request('captures', sample())
+  await signIn(alice)
+  await button('Inbox').click()
+  await label('Annotation').fill('Local draft')
+  await label('Select idea').check()
+
+  // The REST client shares the browser cookie jar but sends no tab notification.
+  const base = origin + '/v1/workspaces/north/'
+  const login = await page.request.post(base + 'login', {
+    headers: { Origin: origin, 'X-Studio': 'login' },
+    data: { grant: alice.grant('login', 'sam').value },
+  })
+  assert.equal(login.status(), 200)
+  const list = alice.admin({ action: 'list' })
+  assert.ok('credentials' in list && list.credentials)
+  assert.deepEqual(
+    list.credentials.filter((c) => c.kind === 'session').map((c) => c.actor),
+    ['sam'],
+  )
+  const [response] = await Promise.all([
+    page.waitForResponse(base + 'board'),
+    button('Concepts').click(),
+  ])
+  assert.equal(response.status(), 401)
+  await button('Sign in').waitFor()
+  await page.goto(origin + '/?workspace=north')
+  await page.getByText('north · sam', { exact: false }).waitFor()
+  await button('Inbox').click()
+  assert.equal(await label('Annotation').inputValue(), '')
+  assert.equal(await label('Select idea').isChecked(), false)
 })
