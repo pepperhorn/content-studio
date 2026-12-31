@@ -44,4 +44,4 @@ None for the synthetic development task. Keep decisions about private data, prov
 
 ## Receiver ack
 
-<!-- Fill in and commit before implementing. -->
+I will build the loopback-only, synthetic online preview in the T1 paths. I will verify a clean install, scoped identity and policy checks, capture receipts, triage, and promotion across the built UI, REST, CLI and MCP, then return evidence and one draft PR. Recording, offline uploads, workers, archive and private use stay outside this task. No open questions.
