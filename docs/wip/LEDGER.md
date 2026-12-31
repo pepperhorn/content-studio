@@ -64,6 +64,7 @@ Last health scan: never
 | 4/R1a-1 | archive worker | Decouple local snapshot commit from B2 availability and renew remote work leases during puts before enabling live upload. | apps/worker/jobs.ts:84 at 789edc7 | #4 | 2026-12-31 | 0 | open |
 | 4/R1a-2 | archive manifest | Give remote packs a committed lineage so later attempts can distinguish published packs from abandoned uploads. | packages/core/manifest.ts:166 at 789edc7 | #4 | 2026-12-31 | 0 | open |
 | 4/R1a-3 | worker tests | Exercise the attempt fence with the stale worker resuming while the replacement is still running. | tests/phase-one/archive.test.ts:77 at 789edc7 | #4 | 2026-12-31 | 0 | open |
+| 4/R1b-1 | archive worker | Reconcile pack directories left unreferenced when the database transaction rolls back after renaming a pack. | apps/worker/jobs.ts:91 at 789edc7 | #4 | 2026-12-31 | 0 | open |
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
