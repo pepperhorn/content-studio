@@ -6,12 +6,12 @@
 - **Plan:** [Phase 1](../plans/0002-capture-and-archive.md), T1
 - **Branch:** orch/0002-t1-online-capture
 - **Base commit:** 08143cc065102058d29af8191fa1a6581a7bcceb
-- **PR base:** main
+- **PR base:** main · [PR #2](https://github.com/pepperhorn/content-studio/pull/2)
 - **Worktree:** created by T3
 - **Port:** 5221, loopback only. Tests may use ephemeral loopback ports.
 - **Lead thread:** 3c8f59af-73e9-4797-b2e6-7d4eeb6ff5fb
 - **Bulletin:** `docs/handoffs/0002-notes.md`
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 

@@ -18,7 +18,7 @@ Next ID: 0003
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t1, 0002-t2, 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
 | 0002-t1 | Authenticated online capture and inbox | ready | human: confirm Phase 1 check policy and approve merge of PR #2 at 86a118421156573707248f995e76a0583e8516bf | gated | codex/gpt-6.3-astra | orch/0002-t1-online-capture | https://github.com/pepperhorn/content-studio/pull/2 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t1-online-capture--lead-to-impl.md | 2026-12-31 |
-| 0002-t2 | PWA share, recording and resumable offline capture | planned | deps: 0002-t1 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
+| 0002-t2 | PWA share, recording and resumable offline capture | planned | lead: delegate | gated | codex/gpt-6.3-astra | orch/0002-t2-offline-capture |  |  |  | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t2-offline-capture--lead-to-impl.md | 2026-12-31 |
 | 0002-t3 | Recoverable archive, worker and demo readiness | planned | deps: 0002-t2 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
 ## Done / closed
@@ -42,6 +42,16 @@ Last health scan: never
 
 | ID | Module | Finding | Evidence | PR | Date | Deferred | Status |
 |---|---|---|---|---|---|---|---|
+
+| 2/R1a-3 | contracts | Explain or narrow angle-bracket filtering for ordinary notes. | packages/contracts/domain.ts:29 | #2 | 2026-12-31 | 0 | open |
+| 2/R1a-4 | core | Cover or clearly document JPEG files with appended metadata. | packages/core/originals.ts:29 | #2 | 2026-12-31 | 0 | open |
+| 2/R1a-5 | audit | Record authenticated rejected requests as failures without recording private payloads. | apps/web/server.ts:62 | #2 | 2026-12-31 | 0 | open |
+| 2/R1a-6 | operator | Report whether a revoke request matched an existing grant. | packages/core/operator.ts:71 | #2 | 2026-12-31 | 0 | open |
+| 2/R1b-4 | tests | Cover successful intake and download of valid binary-container fixtures. | tests/phase-one/api.test.ts:56 | #2 | 2026-12-31 | 0 | open |
+| 2/R2a-1 | web | Keep inbox scroll position after saving a card. | apps/web/src/client.ts:163 | #2 | 2026-12-31 | 0 | open |
+| 2/R2a-2 | web | Make promotion and selection across filters agree. | apps/web/src/client.ts:236 | #2 | 2026-12-31 | 0 | open |
+| 2/R2a-3 | web | Recover an individual conflicting draft without clearing unrelated edits. | apps/web/src/client.ts:107; also 2/R2b-1 | #2 | 2026-12-31 | 0 | open |
+| 2/R2a-4 | web | Preserve the selected promotion destination across refresh. | apps/web/src/client.ts:176 | #2 | 2026-12-31 | 0 | open |
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
