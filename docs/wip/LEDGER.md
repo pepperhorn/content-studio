@@ -14,7 +14,7 @@ Next ID: 0002
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-| 0001 | Phase 0 local runtime spike | in-review | lead: run the gate | gated | codex/gpt-6.3-astra | orch/0001-phase-zero | https://github.com/pepperhorn/content-studio/pull/1 | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | docs/handoffs/2026-12-31-0001-phase-zero--lead-to-impl.md | 2026-12-31 |
+| 0001 | Phase 0 local runtime spike | blocked | deps: draft milestone complete; any merge needs user approval and confirmed verification policy | gated | codex/gpt-6.3-astra | orch/0001-phase-zero | https://github.com/pepperhorn/content-studio/pull/1 | | | docs/specs/0001-phase-zero.md | docs/plans/0001-phase-zero.md | docs/handoffs/2026-12-31-0001-phase-zero--lead-to-impl.md | 2026-12-31 |
 
 ## Done / closed
 
@@ -39,6 +39,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0001 in-review→blocked — Draft PR approved at b2059b22cd99f2280d76b1bc58280131a30283d8. Independent clean npm ci and npm test passed on Linux x64. Gate recorded human, low risk, 263 lines, targeted tests, protected dependency files and deployment on merge. No checks reported and REQUIRED_CHECKS stays unconfirmed as requested. VERIFY_CMD still TODO. Public asset note: the build emitted no public files. Keep the approved draft and implementation worktree.
 2026-12-31 0001 — review: round=1 seat=a coverage=full, thread thread:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-review-r1-a, Anthropic, sha=b2059b22cd99f2280d76b1bc58280131a30283d8, https://github.com/pepperhorn/content-studio/pull/1#pullrequestreview-6570094194
 2026-12-31 0001 dispatched→in-review — PR head b2059b22cd99f2280d76b1bc58280131a30283d8, one assumption. Gate counts 263 lines and one seat. Input /home/t3box/.cache/project-tmp/content-studio/tmp.YmXE3jGrnX/pr-1-gate.json. High tier review task node:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-review-r1-a, thread thread:delegated-task:command%3Amcp%3Ab2da381d-a4d6-4fb1-a3a4-07d0664f2fd3%3Adelegate-task%3A0001-review-r1-a, claude-sonnet-5-6 Anthropic. Worktree /home/t3box/.t3/worktrees/content-studio/t3-f7632c0c-668324bd22f3a7ca, starting branch t3/0001-independent-review-of-phase-0-draft.
 2026-12-31 0001 — Draft PR returned at b2059b22cd99f2280d76b1bc58280131a30283d8. Code tested on 85026a363f9cef898160cbd68685fc0b5b132d39. Only return handoff added at PR head. Five checks passed on Linux x64, one assumption on timeouts.
