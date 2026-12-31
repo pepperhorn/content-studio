@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#153d36" />
     <title>Content Studio · Capture</title>
 
   </head>
@@ -12,7 +14,8 @@
       <small>Local preview</small>
     </header>
     <main>
-      <form method="post" id="login" class="panel">
+      <p id="notice" role="alert" hidden></p>
+      <form method="post" id="login"  class="panel">
         <small>Workspace access</small>
         <h1>Open your studio</h1>
         <p>Use a one-time grant from the local operator. This preview is for synthetic examples only.</p>
@@ -30,18 +33,26 @@
           <button data-tab="inbox">Inbox</button>
           <button data-tab="board">Concepts</button>
         </nav>
-        <form method="post" id="capture" class="panel">
-          <small>Online capture</small>
-          <h1>Save an idea</h1>
+        <section id="capture" hidden>
+          <div id="offline" hidden>
+            <label><input type="checkbox" id="opt-in" /> Allow synthetic storage on this device for <span id="owner"></span></label>
+            <p id="storage"></p>
+            <div id="pending"></div>
+          </div>
+          <form method="post" id="intake" class="panel" autocomplete="off">
+          <small id="connection">Online capture</small>
+          <h1 id="heading">Save an idea</h1>
+          <p id="review" hidden></p>
           <label>Title<input name="title" placeholder="Give this idea a name" /></label>
           <label>Paste a note<textarea name="text" rows="5" placeholder="What caught your attention?"></textarea></label>
           <label>Reference URL<input name="url" type="url" placeholder="https://" /></label>
           <label>Upload files<input name="files" type="file" multiple /></label>
           <p>Up to four files, 64 MiB each and 128 MiB total. Text, JPEG, PNG, PDF, WAV, MP3, Ogg, MP4 or WebM.</p>
           <label>Classification<select required name="classification"></select></label>
-          <div class="row"><button>Save to inbox</button><button type="reset" class="light">Discard</button></div>
-        </form>
-        <section id="inbox" hidden>
+          <div class="row"><button id="save">Save to inbox</button><button type="reset" class="light">Discard</button></div>
+          </form>
+        </section>
+        <section id="inbox"  hidden>
           <form method="post" id="search" class="panel">
             <label>Search inbox<input name="q" type="search" /></label>
             <div class="row"><label><input name="dismissed" type="checkbox" /> Dismissed only</label><button>Search</button></div>
@@ -79,6 +90,9 @@
   nav { border-bottom:1px solid #bfcfc6; margin:1.3rem 0 }
   nav button { flex:1; color:#57706c; background:transparent; border-radius:0; border-bottom:3px solid transparent; padding:.8rem .2rem }
   nav button[aria-current] { border-color:#c7552a; color:#153d36 }
+  #notice, #review { border-left:3px solid #c7552a; padding:.6rem 1rem; background:#fffefa }
+  #storage { font-size:.84rem }
+  #pending article { padding:1rem }
   .panel { padding:clamp(1rem,4vw,2rem); border-radius:1rem; background:#fffefa; border:1px solid #d6ddd2; margin-bottom:1rem; box-shadow:0 4px 12px #193a3105 }
   h1,h2 { font:normal 2.1rem/1.15 Georgia,serif; letter-spacing:-.03em; margin:.4rem 0 1rem }
   h2 { font-size:1.6rem }

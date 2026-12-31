@@ -73,7 +73,7 @@ export function studio(store: Store, w: string, auth: Credential) {
     const id = randomUUID()
     db.run(sql`INSERT INTO captures (workspace,id,actor,capture_id,classification,title,body,url,digest,received,trim)
       VALUES (${w},${id},${actor},${captureId},${classification},${title},${text},${url},${digest},${store.now()},${trim ? JSON.stringify(trim) : null})`)
-    files.forEach((f, i) => attach(store, w, id, i, f, bytes[i]))
+    files.forEach((f, i) => {attach(store, w, id, i, f, bytes[i])})
     db.run(sql`INSERT INTO triage (workspace,capture) VALUES (${w},${id})`)
     index(store, w, id)
     return { workspace: w, actor, captureId, id, digest, status: 'received' }

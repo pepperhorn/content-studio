@@ -1,7 +1,7 @@
 import { openapi } from '../../packages/contracts/openapi.ts'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { z } from 'zod'
 import { expireUploads } from '../../packages/core/uploads.ts'
 import {
@@ -117,6 +117,30 @@ async function api(store: Store, req: IncomingMessage, res: ServerResponse, url:
   }
 }
 
+const staticFiles = new Map([
+  ['/manifest.webmanifest', 'application/manifest+json'],
+  ['/studio-192.png', 'image/png'],
+  ['/studio-512.png', 'image/png'],
+  ['/sw.js', 'text/javascript'],
+])
+function asset(path: string) {
+  return readFileSync(new URL('./dist/client' + path, import.meta.url))
+}
+function worker() {
+  const scripts = readdirSync(new URL('./dist/client/_astro/', import.meta.url))
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => '/_astro/' + name)
+  const assets = [
+    '/',
+    ...scripts,
+    ...Array.from(staticFiles.keys()).filter((path) => path !== '/sw.js'),
+  ]
+  const source = asset('/sw.js').toString()
+  const shell = 'studio-shell-' + sha(source + JSON.stringify(assets))
+  return (
+    'const assets=' + JSON.stringify(assets) + ',shell=' + JSON.stringify(shell) + ';\n' + source
+  )
+}
 export async function preview(store: Store) {
   recover(store)
   expireUploads(store)
@@ -127,7 +151,7 @@ export async function preview(store: Store) {
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
     )
     try {
       const host = '127.0.0.1:' + req.socket.localPort
@@ -135,6 +159,16 @@ export async function preview(store: Store) {
       const origin = 'http://' + host
       const url = new URL(req.url ?? '/', origin)
       check(url.origin === origin && (!req.headers.origin || req.headers.origin === origin), 403)
+      const type = staticFiles.get(url.pathname)
+      if (req.method === 'GET' && type) {
+        res.setHeader('Content-Type', type)
+        res.end(url.pathname === '/sw.js' ? worker() : asset(url.pathname))
+        return
+      }
+      if (req.method === 'POST' && url.pathname === '/share') {
+        res.writeHead(303, { Location: '/?share=lost' }).end()
+        return
+      }
       if (req.method === 'GET' && url.pathname === '/') {
         req.url = '/'
         await handler(req, res, () => {
@@ -144,7 +178,7 @@ export async function preview(store: Store) {
       }
       if (req.method === 'GET' && /^\/_astro\/[\w.-]+\.js$/.test(url.pathname)) {
         res.setHeader('Content-Type', 'text/javascript')
-        res.end(readFileSync(new URL('./dist/client' + url.pathname, import.meta.url)))
+        res.end(asset(url.pathname))
         return
       }
       const result =
