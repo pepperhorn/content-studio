@@ -4,8 +4,8 @@ import {
   MiB,
   type Capture,
   type Class,
-  type Receipt,
-  type UploadStatus,
+  receipt,
+  uploadStatus,
 } from '../../../packages/contracts/domain.ts'
 
 export type Profile = {
@@ -35,6 +35,7 @@ function open() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open('studio-queue', 1)
     req.onupgradeneeded = () => {
+      req.result.createObjectStore('slices')
       const rows = req.result.createObjectStore('pending', {
         keyPath: ['workspace', 'actor', 'id'],
       })
@@ -45,15 +46,18 @@ function open() {
     req.onerror = () => reject(new Error('Storage unavailable. Use online upload.'))
   })
 }
-async function transaction(mode: IDBTransactionMode, work: (rows: IDBObjectStore) => void) {
+async function transaction(
+  mode: IDBTransactionMode,
+  work: (rows: IDBObjectStore, slices: IDBObjectStore) => void,
+) {
   const db = await open()
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('pending', mode, { durability: 'strict' })
+      const tx = db.transaction(['pending', 'slices'], mode, { durability: 'strict' })
       tx.oncomplete = () => resolve()
       tx.onabort = () =>
         reject(new Error('Storage unavailable or full. Keep pending data under 128 MiB.'))
-      work(tx.objectStore('pending'))
+      work(tx.objectStore('pending'), tx.objectStore('slices'))
     })
   } finally {
     db.close()
@@ -63,6 +67,8 @@ async function transaction(mode: IDBTransactionMode, work: (rows: IDBObjectStore
 export function queue(owner: Profile, request: RequestStudio) {
   const { workspace, actor } = owner
   const key = (id: string) => [workspace, actor, id]
+  const range = (id: string) =>
+    IDBKeyRange.bound([...key(id), 0], [...key(id), Number.MAX_SAFE_INTEGER])
   function checkOwner(row: Row) {
     if (
       row.actor !== actor ||
@@ -75,7 +81,8 @@ export function queue(owner: Profile, request: RequestStudio) {
   }
   async function remove(row: Row) {
     checkOwner(row)
-    await transaction('readwrite', (rows) => {
+    await transaction('readwrite', (rows, slices) => {
+      slices.delete(range(row.id))
       rows.delete(key(row.id))
     })
   }
@@ -91,13 +98,28 @@ export function queue(owner: Profile, request: RequestStudio) {
       })
       return result
     },
-    async put(pending: Pending) {
+    async recording(row: Row) {
+      checkOwner(row)
+      if (row.state === 'draft') return row.files[0]
+      let parts: File[] = []
+      await transaction('readonly', (_, slices) => {
+        const req = slices.getAll(range(row.id))
+        req.onsuccess = () => {
+          parts = req.result
+        }
+      })
+      if (!parts.length) throw new Error('Recording unavailable')
+      return new File(parts, parts[0].name, { type: parts[0].type })
+    },
+    async put(pending: Pending, slice?: { file: File; sequence: number; total: number }) {
       const { input, files } = pending
-      const size = files.reduce((n, f) => n + f.size, new Blob([JSON.stringify(input)]).size)
+      const size =
+        (slice?.total ?? 0) +
+        files.reduce((n, f) => n + f.size, new Blob([JSON.stringify(input)]).size)
       const row = { ...pending, workspace, actor, id: input.captureId, size }
       checkOwner(row)
       // Count only keys across owners. The scan and write share one transaction across tabs.
-      await transaction('readwrite', (rows) => {
+      await transaction('readwrite', (rows, slices) => {
         const cursor = rows.index('size').openKeyCursor()
         let total = size
         cursor.onsuccess = () => {
@@ -106,7 +128,11 @@ export function queue(owner: Profile, request: RequestStudio) {
             total += Number(entry.key)
           if (total > 128 * MiB) rows.transaction.abort()
           else if (entry) entry.continue()
-          else rows.put(row)
+          else {
+            if (slice) slices.add(slice.file, [...key(row.id), slice.sequence])
+            else slices.delete(range(row.id))
+            rows.put(row)
+          }
         }
       })
       return row
@@ -122,7 +148,7 @@ export function queue(owner: Profile, request: RequestStudio) {
       const input = capture.parse(row.input)
       const signature = await digest(new Blob([canonical(input)]))
       const key = { captureId: row.id, digest: signature }
-      let result = (await request('uploads', input)) as UploadStatus
+      let result = uploadStatus.parse(await request('uploads', input))
       if (result.digest !== signature) throw new Error('Upload metadata changed')
       if (result.status === 'pending') {
         for (const [file, blob] of row.files.entries()) {
@@ -141,11 +167,9 @@ export function queue(owner: Profile, request: RequestStudio) {
             await request('chunks?' + params, part)
           }
         }
-        result = (await request('finalize', key)) as Receipt
+        result = receipt.parse(await request('finalize', key))
       }
       if (
-        result.status !== 'received' ||
-        !result.id ||
         result.workspace !== workspace ||
         result.actor !== actor ||
         result.captureId !== row.id ||

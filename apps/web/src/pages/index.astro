@@ -15,7 +15,7 @@
     </header>
     <main>
       <p id="notice" role="alert" hidden></p>
-      <form method="post" id="login"  class="panel">
+      <form method="post" id="login" class="panel">
         <small>Workspace access</small>
         <h1>Open your studio</h1>
         <p>Use a one-time grant from the local operator. This preview is for synthetic examples only.</p>
@@ -40,39 +40,39 @@
             <div id="pending"></div>
           </div>
           <form method="post" id="intake" class="panel" autocomplete="off">
-          <small id="connection">Online capture</small>
-          <h1 id="heading">Save an idea</h1>
-          <p id="review" hidden></p>
-          <label>Title<input name="title" placeholder="Give this idea a name" /></label>
-          <label>Paste a note<textarea name="text" rows="5" placeholder="What caught your attention?"></textarea></label>
-          <label>Reference URL<input name="url" type="url" placeholder="https://" /></label>
-          <label>Upload files<input name="files" type="file" multiple /></label>
-          <p>Up to four files, 64 MiB each and 128 MiB total. Text, JPEG, PNG, PDF, WAV, MP3, Ogg, MP4 or WebM.</p>
-          <label>Classification<select required name="classification"></select></label>
-          <section id="recorder">
-            <div class="row">
-              <button type="button" id="record" class="light">Record</button>
-              <button type="button" id="pause" hidden>Pause</button>
-              <button type="button" id="stop" hidden>Stop</button>
-              <small>Auto-stop at 62 MiB</small>
-            </div>
-            <p id="recording" aria-live="polite"></p>
-            <small id="checkpoint"></small>
-            <div id="player" hidden>
-              <audio id="audio" controls aria-label="Original recording"></audio>
-              <a id="download">Download original recording</a>
-              <p>Optional trim in seconds. Leave both fields blank for the full recording.</p>
+            <small id="connection">Online capture</small>
+            <h1 id="heading">Save an idea</h1>
+            <p id="review" hidden></p>
+            <label>Title<input name="title" placeholder="Give this idea a name" /></label>
+            <label>Paste a note<textarea name="text" rows="5" placeholder="What caught your attention?"></textarea></label>
+            <label>Reference URL<input name="url" type="url" placeholder="https://" /></label>
+            <label>Upload files<input name="files" type="file" multiple /></label>
+            <p>Up to four files, 64 MiB each and 128 MiB total. Text, JPEG, PNG, PDF, WAV, MP3, Ogg, MP4 or WebM.</p>
+            <label>Classification<select required name="classification"></select></label>
+            <section id="recorder">
               <div class="row">
-                <label>Start<input type="number" id="from" step="any" min="0" /></label>
-                <label>End<input type="number" id="to" step="any" min="0" /></label>
-                <button type="button" class="light" id="preview">Preview trim</button>
+                <button type="button" id="record" class="light">Record</button>
+                <button type="button" id="pause" hidden>Pause</button>
+                <button type="button" id="stop" hidden>Stop</button>
+                <small>Auto-stop at 62 MiB</small>
               </div>
-            </div>
-          </section>
-          <div class="row"><button id="save">Save to inbox</button><button type="reset" class="light">Discard</button></div>
+              <p id="recording" aria-live="polite"></p>
+              <small id="checkpoint"></small>
+              <div id="player" hidden>
+                <audio id="audio" controls aria-label="Original recording"></audio>
+                <a id="download">Download original recording</a>
+                <p>Optional trim in seconds. Leave both fields blank for the full recording.</p>
+                <div class="row">
+                  <label>Start<input type="number" id="from" step="any" min="0" /></label>
+                  <label>End<input type="number" id="to" step="any" min="0" /></label>
+                  <button type="button" class="light" id="preview">Preview trim</button>
+                </div>
+              </div>
+            </section>
+            <div class="row"><button id="save">Save to inbox</button><button type="reset" class="light">Discard</button></div>
           </form>
         </section>
-        <section id="inbox"  hidden>
+        <section id="inbox" hidden>
           <form method="post" id="search" class="panel">
             <label>Search inbox<input name="q" type="search" /></label>
             <div class="row"><label><input name="dismissed" type="checkbox" /> Dismissed only</label><button>Search</button></div>

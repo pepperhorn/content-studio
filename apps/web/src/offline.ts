@@ -3,10 +3,16 @@ import { eligible, queue, type Profile, type RequestStudio, type Row } from './q
 
 const binding = 'studio-offline'
 const current = 'studio-workspace'
+export function forgetTab() {
+  try {
+    sessionStorage.removeItem(binding)
+  } catch {
+    /* Storage may be disabled. */
+  }
+}
 export function resetBrowser() {
   try {
     localStorage.removeItem(current)
-    sessionStorage.removeItem(binding)
   } catch {
     /* Online intake still works with browser storage disabled. */
   }
@@ -61,7 +67,7 @@ export function setupOffline(
           card.className = 'panel'
           const name = document.createElement('strong')
           name.textContent =
-            row.input.title || row.files[0]?.name || row.input.text || row.input.url
+            row.input.title || row.files[0]?.name || row.input.text || row.input.url || 'Recording'
           const status = document.createElement('p')
           const incomplete = row.state === 'incomplete'
           status.textContent =
@@ -83,11 +89,16 @@ export function setupOffline(
           if (row.state === 'pending') action('Retry', () => sync(row))
           else
             action('Download recording', async () => {
-              const a = document.createElement('a')
-              a.download = row.files[0].name
-              a.href = URL.createObjectURL(row.files[0])
-              a.click()
-              setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+              try {
+                const file = await pending.recording(row)
+                const a = document.createElement('a')
+                a.download = file.name
+                a.href = URL.createObjectURL(file)
+                a.click()
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+              } catch {
+                warn()
+              }
             })
           action('Discard local copy', async () => {
             try {
@@ -128,6 +139,7 @@ export function setupOffline(
     panel.hidden = false
     find('#owner').textContent = profile.actor + ' in ' + profile.workspace
     toggle.checked = offlineProfile(profile.workspace)?.actor === profile.actor
+    if (!toggle.checked) forgetTab()
     storage.textContent =
       '128 MiB per browser profile. The browser may evict pending items. Keep this tab open for offline reload.'
     toggle.onchange = () => {

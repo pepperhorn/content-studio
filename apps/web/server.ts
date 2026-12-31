@@ -136,7 +136,10 @@ function worker() {
     ...Array.from(staticFiles.keys()).filter((path) => path !== '/sw.js'),
   ]
   const source = asset('/sw.js').toString()
-  const shell = 'studio-shell-' + sha(source + JSON.stringify(assets))
+  const pages = readdirSync(new URL('./dist/server/chunks/', import.meta.url))
+  const shell =
+    'studio-shell-' +
+    sha(source + JSON.stringify([assets, pages]) + asset('/manifest.webmanifest').toString())
   return (
     'const assets=' + JSON.stringify(assets) + ',shell=' + JSON.stringify(shell) + ';\n' + source
   )
@@ -198,7 +201,13 @@ export async function preview(store: Store) {
       } else res.destroy()
     }
   })
-  const cleanup = setInterval(() => expireUploads(store), 60000).unref()
+  const cleanup = setInterval(() => {
+    try {
+      expireUploads(store)
+    } catch {
+      console.warn('Staging cleanup failed. Retrying in one minute.')
+    }
+  }, 60000).unref()
   server.once('close', () => clearInterval(cleanup))
   return server
 }

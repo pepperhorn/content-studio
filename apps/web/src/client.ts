@@ -1,5 +1,12 @@
 import { recorder } from './record.ts'
-import { setupOffline, offlineProfile, resetBrowser, remember, lastWorkspace } from './offline.ts'
+import {
+  setupOffline,
+  offlineProfile,
+  resetBrowser,
+  remember,
+  lastWorkspace,
+  forgetTab,
+} from './offline.ts'
 import { digest, type Profile } from './queue.ts'
 import { takeShare, review, fallback } from './share.ts'
 import {
@@ -7,7 +14,7 @@ import {
   type Capture,
   type Concept,
   type Item,
-  type Receipt,
+  receipt,
   type Class,
 } from '../../../packages/contracts/domain.ts'
 
@@ -58,9 +65,7 @@ function resetSession() {
   drafts.clear()
   selected.clear()
   csrf = ''
-  try {
-    sessionStorage.removeItem('studio-offline')
-  } catch {}
+  forgetTab()
   location.replace('/')
 }
 sessionChanges.onmessage = () => {
@@ -92,7 +97,7 @@ function submit(form: HTMLFormElement, work: (form: FormData) => Promise<void>) 
 async function request(path: string, body?: unknown, method = body ? 'POST' : 'GET') {
   if (offlineSession && path !== 'profile') {
     if (!navigator.onLine) throw new Error('Reconnect to sign in.')
-    await reconnect()
+    await request('profile')
   }
   const headers = new Headers()
   if (path === 'login') headers.set('X-Studio', 'login')
@@ -112,6 +117,14 @@ async function request(path: string, body?: unknown, method = body ? 'POST' : 'G
     )
       resetSession()
     throw new Error(result.error)
+  }
+  if (offlineSession && path === 'profile') {
+    if (result.workspace !== profile.workspace || result.actor !== profile.actor) {
+      resetSession()
+      throw new Error('Sign in to the original workspace.')
+    }
+    csrf = result.csrf
+    offlineSession = false
   }
   return result
 }
@@ -331,13 +344,17 @@ function expired() {
 }
 document.addEventListener('visibilitychange', expired)
 window.addEventListener('pagehide', () => {
-  if (expires) capture.reset()
+  if (expires) {
+    expires = 0
+    capture.reset()
+  }
 })
 capture.onreset = () => {
   recording.reset(keepPending)
   keepPending = false
   find('#recorder').hidden = false
   captureId = crypto.randomUUID()
+  if (expires) history.replaceState(null, '', '/?workspace=' + encodeURIComponent(workspace))
   clearTimeout(expiryTimer)
   expires = 0
   find('#heading').textContent = 'Save an idea'
@@ -347,10 +364,17 @@ capture.onreset = () => {
   report('')
 }
 
+function bounded(files: File[]) {
+  return (
+    files.length <= 4 &&
+    files.every((f) => f instanceof File && f.size <= 64 * 1024 ** 2) &&
+    files.reduce((n, f) => n + f.size, 0) <= 128 * 1024 ** 2
+  )
+}
 async function showShare(id: string) {
-  history.replaceState(null, '/', '/?workspace=' + encodeURIComponent(workspace))
+  history.replaceState(null, '', '/?share=lost&workspace=' + encodeURIComponent(workspace))
   const share = await takeShare(id)
-  if (!share || !writable) {
+  if (!share || !writable || !bounded(share.files)) {
     notice(fallback)
     return
   }
@@ -358,7 +382,13 @@ async function showShare(id: string) {
   if (expired()) return
   expiryTimer = window.setTimeout(expired, expires - Date.now())
   find('#recorder').hidden = true
-  review(capture, share)
+  try {
+    review(capture, share)
+  } catch {
+    capture.reset()
+    notice(fallback)
+    return
+  }
   find('#heading').textContent = 'Review share'
   find('#review').hidden = false
   find('#review').textContent =
@@ -376,12 +406,7 @@ submit(capture, async (data) => {
   const files = data.getAll('files').filter((f): f is File => f instanceof File && !!f.name)
   const original = recording.file()
   if (original) files.unshift(original)
-  if (
-    files.length > 4 ||
-    files.some((f) => f.size > 64 * 1024 ** 2) ||
-    files.reduce((n, f) => n + f.size, 0) > 128 * 1024 ** 2
-  )
-    throw new Error('File limit exceeded')
+  if (!bounded(files)) throw new Error('File limit exceeded')
   const stage = staging.enabled() && data.get('classification') === 'synthetic'
   if (!navigator.onLine && !stage)
     throw new Error('Reconnect or enable synthetic storage before going offline.')
@@ -416,22 +441,16 @@ submit(capture, async (data) => {
   for (const file of files) payload.append('file', file, 'original')
   payload.append('metadata', JSON.stringify(parsed.data))
   report('Syncing…')
-  const result: Receipt = await request('captures', payload)
+  const result = receipt.parse(await request('captures', payload))
   capture.reset()
   report('Received · ' + result.id)
 })
-async function reconnect() {
-  const current = await request('profile')
-  if (current.workspace !== profile.workspace || current.actor !== profile.actor) {
-    resetSession()
-    throw new Error('Sign in to the original workspace.')
-  }
-  csrf = current.csrf
-  offlineSession = false
-}
 async function start() {
   if (!workspace || !/^[a-zA-Z0-9_-]{1,80}$/.test(workspace)) {
-    if (shareId) notice(fallback)
+    if (shareId) {
+      void takeShare(shareId)
+      notice(fallback)
+    }
     return
   }
   if (!navigator.onLine) {
@@ -449,10 +468,15 @@ async function start() {
       const { actor, role, classes, expires } = current
       profile = { workspace, actor, role, classes, expires }
     } catch (e) {
-      if (shareId) notice(fallback)
+      forgetTab()
+      if (shareId) {
+        void takeShare(shareId)
+        notice(fallback)
+      }
       throw e
     }
   }
+  window.setTimeout(resetSession, Math.max(0, profile.expires - Date.now()))
   writable = ['owner', 'editor'].includes(profile.role)
   find('#identity').textContent = workspace + ' · ' + profile.actor + ' (' + profile.role + ')'
   find<HTMLSelectElement>('#capture select').replaceChildren(
@@ -465,6 +489,13 @@ async function start() {
   staging = setupOffline(profile, request, report)
   recording = recorder(staging, () => captureId)
   await tab(writable ? 'capture' : 'inbox')
-  if (shareId) await showShare(shareId)
+  if (shareId) {
+    capture.inert = true
+    try {
+      await showShare(shareId)
+    } finally {
+      capture.inert = false
+    }
+  }
 }
 void run(start)

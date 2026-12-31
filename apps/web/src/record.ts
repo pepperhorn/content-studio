@@ -1,7 +1,7 @@
 import { MiB, trim } from '../../../packages/contracts/domain.ts'
 import { find } from './dom.ts'
-import type { setupOffline } from './offline.ts'
 import type { Row } from './queue.ts'
+import type { setupOffline } from './offline.ts'
 
 export function recordingLimit(bytes: number, incoming: number) {
   const next = bytes + incoming
@@ -66,28 +66,38 @@ export function recorder(staging: ReturnType<typeof setupOffline>, captureId: ()
     const parts: Blob[] = []
     let size = 0,
       limited = false,
+      dropped = false,
       failed = false
     const file = () => new File(parts, name, { type: mime })
-    function persist(state: 'incomplete' | 'draft') {
+    function persist(data?: Blob) {
       if (!synthetic) return
-      const snapshot = file()
+      const total = size
+      const slice = data
+        ? { file: new File([data], name, { type: mime }), sequence: parts.length - 1, total }
+        : undefined
       writing = writing
         .then(async () => {
           if (id !== captureId() || device !== active) return
-          checkpoint = await staging.pending.put({
-            input: {
-              captureId: id,
-              classification: 'synthetic',
-              title: '',
-              text: '',
-              url: '',
-              files: [],
+          const saved = await staging.pending.put(
+            {
+              input: {
+                captureId: id,
+                classification: 'synthetic',
+                title: '',
+                text: '',
+                url: '',
+                files: [],
+              },
+              files: slice ? [] : [file()],
+              state: slice ? 'incomplete' : 'draft',
             },
-            files: [snapshot],
-            state,
-          })
-          if (id === captureId() && active === device)
-            find('#checkpoint').textContent = snapshot.size + ' bytes saved locally'
+            slice,
+          )
+          if (id !== captureId()) await staging.pending.remove(saved)
+          else if (active === device) {
+            checkpoint = saved
+            find('#checkpoint').textContent = total + ' bytes saved locally'
+          }
         })
         .catch(() => {
           find('#storage').textContent =
@@ -96,13 +106,14 @@ export function recorder(staging: ReturnType<typeof setupOffline>, captureId: ()
         })
     }
     device.ondataavailable = (event) => {
-      if (active !== device || !event.data.size) return
+      if (active !== device || !event.data.size || dropped) return
       const limit = recordingLimit(size, event.data.size)
       if (limit.accept) {
         size += event.data.size
         parts.push(event.data)
-        persist('incomplete')
+        persist(event.data)
       }
+      if (!limit.accept) dropped = true
       if (limit.stop) {
         limited = true
         if (device.state !== 'inactive') device.stop()
@@ -113,7 +124,7 @@ export function recorder(staging: ReturnType<typeof setupOffline>, captureId: ()
     }
     device.onstop = async () => {
       if (active !== device) return
-      if (size && !failed) persist('draft')
+      if (size && !failed) persist()
       await writing
       if (active !== device) return
       release()

@@ -99,3 +99,31 @@ test('workspace capacity and 24-hour inactivity bound provisional staging', asyn
   await b.request('uploads', sample('new'), 200, b.grant('service').value)
   assert.equal(store.db.all(sql`SELECT 1 FROM uploads WHERE workspace='south'`).length, 1)
 })
+
+test('failed verification exposes no original and expiry reclaims actual chunk bytes', async (t) => {
+  const app = await fixture(t)
+  const a = app.workspace('west', 'alice')
+  const actual = Buffer.from('memo')
+  const input = { ...sample(), files: [file(Buffer.from('note'))] }
+  const { digest } = await a.request('uploads', input)
+  const key = { captureId: input.captureId, digest }
+  const params = new URLSearchParams({ ...key, file: '0', sequence: '0', chunkDigest: sha(actual) })
+  const response = await fetch(app.base + 'west/chunks?' + params, {
+    method: 'POST',
+    headers: {
+      connection: 'close',
+      Authorization: 'Bearer ' + a.auth.value,
+      'Content-Type': 'application/octet-stream',
+    },
+    body: actual,
+  })
+  assert.equal(response.status, 200)
+  await a.request('finalize', key, 400)
+  assert.equal((await a.request('search')).count, 0)
+  assert.equal(app.store.db.all(sql`SELECT 1 FROM objects`).length, 0)
+  assert.equal(app.store.db.all(sql`SELECT 1 FROM chunks`).length, 1)
+  app.advance(24 * 3600000)
+  await app.restart()
+  assert.equal(app.store.db.all(sql`SELECT 1 FROM chunks`).length, 0)
+  assert.deepEqual((await a.request('uploads', input, 200, a.grant('service').value)).next, [0])
+})

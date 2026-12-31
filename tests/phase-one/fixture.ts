@@ -96,7 +96,7 @@ export async function fixture(t: TestContext) {
       value = auth.value,
       target = w,
     ) {
-      const headers = new Headers({ authorization: 'Bearer ' + value })
+      const headers = new Headers({ authorization: 'Bearer ' + value, connection: 'close' })
       if (body && !(body instanceof FormData)) headers.set('Content-Type', 'application/json')
       const response = await fetch(base + target + '/' + path, {
         headers,

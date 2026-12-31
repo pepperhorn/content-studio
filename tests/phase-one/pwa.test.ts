@@ -228,6 +228,12 @@ test('multipart shares stay transient until confirmation, including links, files
     assert.deepEqual(await pending(page), [])
     assert.deepEqual(await staticCache(page), initial)
   }
+  await postShare(page, 'Lost on reload')
+  await button('Confirm share').waitFor()
+  await page.reload()
+  await page.getByText(/share again/).waitFor()
+  assert.equal(await label('Paste a note').inputValue(), '')
+  await unchanged()
   await postShare(page, 'Discard me')
   await button('Discard').click()
   assert.equal(await label('Paste a note').inputValue(), '')
@@ -299,7 +305,7 @@ test('microphone pause, resume, working trim, verified original and interruption
   await page.getByText('Paused').waitFor()
   await button('Resume').click()
   await page.getByText('Recording…').waitFor()
-  await chunk((await pending(page))[0].size)
+  await chunk(Number.parseInt(await page.locator('#checkpoint').innerText(), 10))
   await button('Stop').click()
   await page.getByText(/Recorded ·/).waitFor()
   const [download] = await Promise.all([
@@ -329,6 +335,11 @@ test('microphone pause, resume, working trim, verified original and interruption
   await page.reload()
   await page.getByText(/Incomplete · recording interrupted/).waitFor()
   assert.equal(await button('Retry').count(), 0)
+  const [partial] = await Promise.all([
+    page.waitForEvent('download'),
+    button('Download recording').click(),
+  ])
+  assert.ok(readFileSync(await partial.path()).length > 0)
   await button('Discard local copy').click()
   await page.locator('#pending article').waitFor({ state: 'detached' })
   assert.deepEqual(await pending(page), [])
@@ -392,4 +403,31 @@ test('Local Only and Cloud Eligible remain online only, storage and quota warnin
   await status.filter({ hasText: 'Storage unavailable' }).waitFor()
   assert.equal(await label('Paste a note').inputValue(), 'Retain until saved')
   assert.equal((await alice.request('search')).count, 0)
+})
+
+test('recorder finalizes at the margin with a delayed synthetic slice', async (t) => {
+  const { page, alice, signIn, button } = await mobilePreview(t, true)
+  await signIn(alice)
+  await page.getByRole('combobox', { name: 'Classification' }).selectOption('synthetic')
+  // A delayed dataavailable event exercises the stop path without hours of capture.
+  await page.evaluate((size) => {
+    const start = MediaRecorder.prototype.start
+    MediaRecorder.prototype.start = function () {
+      start.call(this, 1000)
+      const data = new Blob([new Uint8Array(size)], { type: this.mimeType })
+      this.dispatchEvent(new BlobEvent('dataavailable', { data }))
+    }
+  }, 62 * MiB)
+  await button('Record').click()
+  await page.getByText(/File limit reached/).waitFor()
+  assert.ok(await button('Save to inbox').isEnabled())
+  assert.equal(await button('Stop').isVisible(), false)
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#download').click(),
+  ])
+  const length = readFileSync(await download.path()).length
+  assert.ok(length >= 62 * MiB && length <= 64 * MiB)
+  assert.deepEqual(await pending(page), [])
+  await button('Discard').click()
 })

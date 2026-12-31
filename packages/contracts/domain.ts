@@ -33,7 +33,6 @@ export const chunkKey = uploadKey.extend({
 })
 export type UploadKey = z.infer<typeof uploadKey>
 export type ChunkKey = z.infer<typeof chunkKey>
-export type UploadStatus = { status: 'pending'; digest: string; next: number[] } | Receipt
 export const trim = z
   .strictObject({ start: z.number().nonnegative(), end: z.number().positive() })
   .refine((t) => t.start < t.end)
@@ -93,14 +92,22 @@ export const promote = z.strictObject({
 export type Capture = z.infer<typeof capture>
 export type Triage = z.infer<typeof triage>
 export type Promotion = z.infer<typeof promote>
-export type Receipt = {
-  workspace: string
-  actor: string
-  captureId: string
-  id: string
-  digest: string
-  status: 'received'
-}
+export const receipt = uploadKey.extend({
+  workspace: id,
+  actor: id,
+  id,
+  status: z.literal('received'),
+})
+export type Receipt = z.infer<typeof receipt>
+export const uploadStatus = z.union([
+  receipt,
+  z.object({
+    status: z.literal('pending'),
+    digest: fileInfo.shape.digest,
+    next: z.array(z.int().min(0).max(64)).max(4),
+  }),
+])
+export type UploadStatus = z.infer<typeof uploadStatus>
 export type Item = Omit<Capture, 'captureId' | 'files'> &
   Triage & {
     id: string

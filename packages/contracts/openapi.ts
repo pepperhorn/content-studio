@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import {
+  receipt,
+  uploadStatus,
   uploadKey,
   chunkKey,
   trim,
@@ -14,14 +16,6 @@ import {
 
 const prefix = '/v1/workspaces/{workspace}/'
 const revision = z.int().positive()
-const receipt = z.object({
-  id,
-  workspace: id,
-  actor: id,
-  captureId: id,
-  digest: z.string(),
-  status: z.literal('received'),
-})
 const item = triage.extend({
   trim: trim.optional(),
   id,
@@ -134,18 +128,7 @@ export const openapi = {
     [prefix + 'logout']: { post: endpoint('logout', z.object({ ok: z.boolean() })) },
     [prefix + 'uploads']: {
       post: {
-        ...endpoint(
-          'beginUpload',
-          z.union([
-            receipt,
-            z.object({
-              status: z.literal('pending'),
-              digest: fileInfo.shape.digest,
-              next: z.array(z.int()),
-            }),
-          ]),
-          capture,
-        ),
+        ...endpoint('beginUpload', uploadStatus, capture),
         description:
           'Reserve declared sizes or resume. next lists the next zero-based sequence for each file. Staging expires after 24 hours idle.',
       },
