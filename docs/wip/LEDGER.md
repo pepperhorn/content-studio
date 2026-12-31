@@ -17,7 +17,7 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t2, 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
-| 0002-t2 | PWA share, recording and resumable offline capture | ready | human: approve merge of https://github.com/pepperhorn/content-studio/pull/3 at b305ec33468f38310627e6b45734c71e110aed87 | gated | codex/gpt-6.3-astra | orch/0002-t2-offline-capture | https://github.com/pepperhorn/content-studio/pull/3 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t2-offline-capture--lead-to-impl.md | 2026-12-31 |
+| 0002-t2 | PWA share, recording and resumable offline capture | ready | lead: verify and merge approved revision | gated | codex/gpt-6.3-astra | orch/0002-t2-offline-capture | https://github.com/pepperhorn/content-studio/pull/3 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t2-offline-capture--lead-to-impl.md | 2026-12-31 |
 | 0002-t3 | Recoverable archive, worker and demo readiness | planned | deps: 0002-t2 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
 ## Done / closed
@@ -64,6 +64,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002-t2 — Human: "Approve merging PR #3 at b305ec3 and continue with archive and restore". Matched the live head b305ec33468f38310627e6b45734c71e110aed87.
 2026-12-31 0002-t2 in-review→ready — Gate human at b305ec33468f38310627e6b45734c71e110aed87; would be human at full. Exact-head independent approvals and both required CI checks pass; both blockers fixed. Shadow, size 1927, one-way migration and high risk, protected auth and schema paths, and merge deploys. Physical Android needs separate dev testing.
 2026-12-31 0002-t2 — review: round=3 seat=a coverage=delta, thread thread:delegated-task:command%3Amcp%3A821c1f5d-1896-463e-be92-3de54e03efd3%3Adelegate-task%3A0002-t2-review-r3-a, Anthropic, sha=b305ec33468f38310627e6b45734c71e110aed87, https://github.com/pepperhorn/content-studio/pull/3#pullrequestreview-6572689647
 2026-12-31 0002-t2 — review: round=2 seat=b coverage=full, thread thread:delegated-task:command%3Amcp%3A90b427d9-ab35-4b81-819b-20c09c710aae%3Adelegate-task%3A0002-t2-review-r2-b, Alibaba, sha=b305ec33468f38310627e6b45734c71e110aed87, https://github.com/pepperhorn/content-studio/pull/3#pullrequestreview-6572659085
