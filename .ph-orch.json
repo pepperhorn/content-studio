@@ -1,0 +1,78 @@
+{
+  "DOCS": "docs",
+  "DECISIONS": "docs/decisions",
+  "LEDGER": "docs/wip/LEDGER.md",
+  "DECISIONS_REL": "decisions",
+  "LEDGER_REL": "wip/LEDGER.md",
+  "MAIN_BRANCH": "main",
+  "LEAD_HARNESS": "codex",
+  "LEAD_MODEL": "latest:sol",
+  "LEAD_OPTIONS": {
+    "reasoningEffort": "high"
+  },
+  "VERIFY_CMD": "TODO: set verify command",
+  "REQUIRED_CHECKS": null,
+  "WORKTREE_SETUP": "",
+  "PORT_BASE": "5200",
+  "REMOTE": "origin",
+  "MERGE": "squash",
+  "GBRAIN_PROJECT": "projects/content-studio",
+  "AUTO_MERGE": "small",
+  "AUTO_MERGE_MAX_LINES": "50",
+  "SWEEP_PRS": true,
+  "SCAN_DAYS": "7",
+  "STOP_MAX_BLOCKS": "3",
+  "SWARM_MAX": "4",
+  "SPEC_PROVIDER": "claudeAgent",
+  "SPEC_MODEL": "latest:opus",
+  "SPEC_OPTIONS": {
+    "effort": "high"
+  },
+  "IMPL_PROVIDER": "codex",
+  "IMPL_MODEL": "latest:astra",
+  "IMPL_OPTIONS": {
+    "reasoningEffort": "high"
+  },
+  "ALT_PROVIDER": "claudeAgent_alibaba",
+  "ALT_MODEL": "deepseek-v4.1-flash-1214",
+  "ALT_OPTIONS": {},
+  "UI_PROVIDER": "claudeAgent",
+  "UI_MODEL": "latest:opus",
+  "UI_OPTIONS": {
+    "effort": "high"
+  },
+  "UI_ALT_PROVIDER": "codex",
+  "UI_ALT_MODEL": "latest:astra",
+  "UI_ALT_OPTIONS": {
+    "reasoningEffort": "high"
+  },
+  "ARCH_PROVIDER": "codex",
+  "ARCH_MODEL": "latest:astra",
+  "ARCH_OPTIONS": {
+    "reasoningEffort": "xhigh"
+  },
+  "ARCH_ALT_PROVIDER": "claudeAgent",
+  "ARCH_ALT_MODEL": "claude-sonnet-5-6",
+  "ARCH_ALT_OPTIONS": {
+    "effort": "high"
+  },
+  "PERF_PROVIDER": "codex",
+  "PERF_MODEL": "latest:astra",
+  "PERF_OPTIONS": {
+    "reasoningEffort": "high"
+  },
+  "REVIEW_PROVIDER": "claudeAgent",
+  "REVIEW_MODEL": "claude-sonnet-5-6",
+  "REVIEW_OPTIONS": {
+    "effort": "high"
+  },
+  "ALT_REVIEW_PROVIDER": "codex",
+  "ALT_REVIEW_MODEL": "latest:sol",
+  "ALT_REVIEW_OPTIONS": {
+    "reasoningEffort": "high"
+  },
+  "EXTRA_REVIEW_PROVIDER": "claudeAgent_alibaba",
+  "EXTRA_REVIEW_MODEL": "qwen4-max",
+  "EXTRA_REVIEW_OPTIONS": {},
+  "kitVersion": "v14"
+}
