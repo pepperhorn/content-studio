@@ -1,28 +1,29 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 import { chromium } from 'playwright'
-import { fixture, marker } from './fixture.ts'
+import { fixture, marker, sample } from './fixture.ts'
 
-test('mobile capture, file, triage, promotion, switch, role change and session revocation', async (t) => {
+async function mobilePreview(t: TestContext) {
   const { workspace, origin } = await fixture(t)
   const alice = workspace('north', 'alice')
   const bob = workspace('south', 'bob')
   const browser = await chromium.launch()
   t.after(() => browser.close())
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
     serviceWorkers: 'block',
   })
-  page.setDefaultTimeout(5000)
+  context.setDefaultTimeout(5000)
+  const page = await context.newPage()
   const errors: string[] = []
-  page.on('pageerror', (error) => {
-    errors.push(error.name)
+  context.on('weberror', (event) => {
+    errors.push(event.error().name)
   })
-  page.on('console', (entry) => {
+  context.on('console', (entry) => {
     if (entry.text().includes(marker)) errors.push('marker logged')
   })
-  await page.route('**/*', (route) => {
+  await context.route('**/*', (route) => {
     if (new URL(route.request().url()).origin === origin) return route.continue()
     errors.push('off-origin request')
     return route.abort()
@@ -30,13 +31,19 @@ test('mobile capture, file, triage, promotion, switch, role change and session r
   const label = (name: string) => page.getByLabel(name, { exact: true })
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const status = page.getByRole('status')
-  const signIn = async (a: typeof alice, actor = a.actor) => {
-    await label('Workspace').fill(a.w)
-    await label('Login grant file').setInputFiles(a.grant('login', actor).path)
-    await button('Sign in').click()
-    await page.getByText(a.w + ' · ' + actor, { exact: false }).waitFor()
+  const signIn = async (a: typeof alice, actor = a.actor, tab = page) => {
+    await tab.getByLabel('Workspace', { exact: true }).fill(a.w)
+    await tab.getByLabel('Login grant file').setInputFiles(a.grant('login', actor).path)
+    await tab.getByRole('button', { name: 'Sign in' }).click()
+    await tab.getByText(a.w + ' · ' + actor, { exact: false }).waitFor()
   }
+  t.after(() => assert.deepEqual(errors, []))
   await page.goto(origin)
+  return { page, origin, alice, bob, label, button, status, signIn }
+}
+
+test('mobile capture, file, triage, promotion, switch, role change and session revocation', async (t) => {
+  const { page, origin, alice, bob, label, button, status, signIn } = await mobilePreview(t)
   await label('Workspace').fill(bob.w)
   await label('Login grant file').setInputFiles(alice.grant('login').path)
   await button('Sign in').click()
@@ -163,5 +170,64 @@ test('mobile capture, file, triage, promotion, switch, role change and session r
   await button('Sign in').waitFor()
   assert.equal((await alice.request('board')).length, 1)
   assert.equal((await alice.request('search')).count, 1)
-  assert.deepEqual(errors, [])
+})
+
+test('saving one card preserves another draft, selection and original revision', async (t) => {
+  const { page, origin, alice, bob, label, button, status, signIn } = await mobilePreview(t)
+  const saved = await alice.request('captures', sample('a', 'First idea'))
+  const second = await alice.request('captures', sample('b', 'Second idea'))
+  await signIn(alice)
+  await button('Inbox').click()
+  const first = page.locator('article').filter({ hasText: 'First idea' })
+  const other = page.locator('article').filter({ hasText: 'Second idea' })
+  const annotation = other.getByLabel('Annotation')
+  const tags = other.getByLabel('Tags')
+  const selection = other.getByLabel('Select idea')
+  await annotation.fill('Unsaved note')
+  await tags.fill('wind, blue')
+  await selection.check()
+  await other.getByLabel('Dismissed').check()
+  await first.getByLabel('Annotation').fill('Saved note')
+  await first.getByRole('button', { name: 'Save edits' }).click()
+  await status.filter({ hasText: 'Edits saved' }).waitFor()
+  async function expectDraft() {
+    assert.equal(await annotation.inputValue(), 'Unsaved note')
+    assert.equal(await tags.inputValue(), 'wind, blue')
+    assert.ok(await selection.isChecked())
+    assert.ok(await other.getByLabel('Dismissed').isChecked())
+  }
+  await expectDraft()
+  assert.equal((await alice.request('captures/' + saved.id)).annotation, 'Saved note')
+  const path = 'captures/' + second.id
+  const stored = await alice.request(path)
+  assert.equal(stored.annotation, '')
+  assert.equal(stored.revision, 1)
+  await label('Search inbox').fill('First')
+  await button('Search').click()
+  await page.getByText('1 idea').waitFor()
+  await alice.request(path, { revision: 1, annotation: 'Newer edit', tags: [], dismissed: false })
+  await label('Search inbox').fill('')
+  await button('Search').click()
+  await page.getByText('2 ideas').waitFor()
+  await expectDraft()
+  await other.getByRole('button', { name: 'Save edits' }).click()
+  await status.filter({ hasText: 'Conflict' }).waitFor()
+  await expectDraft()
+  assert.equal((await alice.request(path)).annotation, 'Newer edit')
+
+  await button('Switch or sign out').click()
+  alice.admin({ action: 'member', actor: 'sam', role: 'editor' })
+  await signIn(alice, 'sam')
+  await button('Inbox').click()
+  assert.equal(await annotation.inputValue(), 'Newer edit')
+  assert.equal(await tags.inputValue(), '')
+  assert.equal(await selection.isChecked(), false)
+  assert.equal(await other.getByLabel('Dismissed').isChecked(), false)
+
+  await annotation.fill('Another draft')
+  const next = await page.context().newPage()
+  await next.goto(origin)
+  await signIn(bob, bob.actor, next)
+  await button('Sign in').waitFor()
+  assert.equal(await annotation.count(), 0)
 })

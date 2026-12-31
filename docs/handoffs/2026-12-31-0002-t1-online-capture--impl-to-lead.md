@@ -19,7 +19,17 @@ npm run verify:phase1
 node --test --test-name-pattern=must-not-break tests/phase-one/api.test.ts
 ```
 
-## Hosted failure and local fix
+## R1a-2 — Keep unsaved inbox edits
+
+[Review finding](https://github.com/pepperhorn/content-studio/pull/2#pullrequestreview-6571630747) confirmed. At `cbfa76e791e52b8b2e806d421a5e25b418a7562e`, saving A refreshed the whole inbox from the server and replaced B's unsaved form. The new Chromium test failed after A's save with an empty annotation where it expected “Unsaved note”.
+
+- The client now keeps the raw form values and original revision for each edited capture in memory. Selection is separate, so a selection alone does not pin an old revision. A successful save clears only the submitted draft. The earlier delayed-search test and loading behavior remain in place.
+- The 390 × 844 browser check saved A and verified that B's annotation, tags, dismissal checkbox and selection survived both that refresh and a search that hid and then redisplayed B. REST confirmed only A changed. A subsequent server edit to B caused the stale draft to conflict. The draft remained visible and the server retained the newer edit.
+- Signing out and switching to another editor in the same workspace cleared the draft and selection. A successful UI login or logout also signals other signed-in tabs on the same origin to return to sign-in. A second tab signing in to a different workspace removed the first tab's draft. No draft data travels on that channel. Full page reload also discards unsaved edits. This does not change server session revocation.
+- Clean install and `npm run verify:phase1` passed on Ubuntu 26.04.1 x64, Node 26.13.1. All 10 tests passed with zero skips (1 migration, 7 integration including the two-owner isolation check, 2 browser). Biome, TypeScript, Astro check, SSR build and Secretlint passed. npm audit found zero vulnerabilities.
+- Reproduce with `npm run build && node --test --test-name-pattern='saving one card' tests/phase-one/browser.test.ts`. The focused check passed on the fix. Self-check and cleanup covered draft lifetime, stale revisions, selection and shared browser setup. No new assumptions. R1a-1 still needs hosted verification after the lead authorizes the batch push.
+
+## R1a-1 — Hosted failure and local fix
 
 The [Phase 1 browser check](https://github.com/pepperhorn/content-studio/actions/runs/52923403207/job/163848661119) at `7ca387349e300bdee81d61304d5cc531b3d109d3` failed at browser.test.ts line 76 after the migration and seven integration tests passed. The dismissed annotation differed from the submitted marker. Search left the previous count and editable card visible. Both searches matched one idea, so the test could type into the old card. The pending response then replaced that field before Save edits.
 

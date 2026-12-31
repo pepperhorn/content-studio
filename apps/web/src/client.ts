@@ -14,6 +14,18 @@ let workspace = new URL(location.href).searchParams.get('workspace') ?? ''
 let csrf = '',
   writable = false
 let concepts: Concept[] = []
+
+// One document holds one authenticated workspace. Never persist inbox drafts.
+const drafts = new Map<
+  string,
+  { revision: number; tags: string; annotation: string; dismissed: boolean }
+>()
+const selected = new Set<string>()
+const sessionChanges = new BroadcastChannel('studio-session')
+sessionChanges.onmessage = () => {
+  if (csrf) location.replace('/')
+}
+
 const base = () => '/v1/workspaces/' + encodeURIComponent(workspace) + '/'
 function report(message: string, error = false) {
   status.textContent = message
@@ -83,19 +95,36 @@ function renderItem(item: Item) {
     <label>Annotation<textarea name="annotation"></textarea></label>
     <label><input name="dismissed" type="checkbox"> Dismissed</label>
     <div class="row"><label><input name="source" type="checkbox"> Select idea</label><button>Save edits</button></div>`
+  const draft = drafts.get(item.id)
+  const revision = draft?.revision ?? item.revision
   const tags = form.elements.namedItem('tags') as HTMLInputElement
-  tags.value = item.tags.join(', ')
+  tags.value = draft?.tags ?? item.tags.join(', ')
   const annotation = form.querySelector('textarea') as HTMLTextAreaElement
-  annotation.value = item.annotation
+  annotation.value = draft?.annotation ?? item.annotation
   const dismissed = form.elements.namedItem('dismissed') as HTMLInputElement
-  dismissed.checked = item.dismissed
+  dismissed.checked = draft?.dismissed ?? item.dismissed
   const source = form.elements.namedItem('source') as HTMLInputElement
   source.value = item.id
+  source.checked = selected.has(item.id)
+  form.oninput = (event) => {
+    if (event.target === source) {
+      if (source.checked) selected.add(item.id)
+      else selected.delete(item.id)
+      return
+    }
+    drafts.set(item.id, {
+      revision,
+      tags: tags.value,
+      annotation: annotation.value,
+      dismissed: dismissed.checked,
+    })
+  }
   submit(form, async (data) => {
+    const submitted = drafts.get(item.id)
     await request(
       'captures/' + item.id,
       {
-        revision: item.revision,
+        revision,
         tags: String(data.get('tags'))
           .split(',')
           .map((s) => s.trim())
@@ -105,6 +134,7 @@ function renderItem(item: Item) {
       },
       'PATCH',
     )
+    if (drafts.get(item.id) === submitted) drafts.delete(item.id)
     await refresh()
     report('Edits saved')
   })
@@ -179,11 +209,13 @@ submit(login, async (data) => {
   const file = data.get('grant')
   if (!(file instanceof File) || file.size !== 43) throw new Error('Choose a login grant file')
   await request('login', { grant: await file.text() })
+  sessionChanges.postMessage('login')
   location.replace('/?workspace=' + encodeURIComponent(workspace))
 })
 find('#switch').onclick = () =>
   void run(async () => {
     await request('logout', {})
+    sessionChanges.postMessage('logout')
     location.replace('/')
   })
 submit(search, async () => {
@@ -205,6 +237,7 @@ submit(promote, async (data) => {
   if (lastPromotion !== signature) requestId = crypto.randomUUID()
   lastPromotion = signature
   await request('promotions', { requestId, sources, target })
+  for (const id of sources) selected.delete(id)
   lastPromotion = ''
   promote.reset()
   await tab('board')
