@@ -4,11 +4,11 @@
 - **Type:** dispatch
 - **Ledger:** 0001 · **Spec:** [Phase 0 scope](../specs/0001-phase-zero.md) · **Plan:** [Phase 0 plan](../plans/0001-phase-zero.md), T1
 - **Branch:** orch/0001-phase-zero · **Worktree:** created by T3
-- **PR base:** main
+- **PR base:** main · [PR #1](https://github.com/pepperhorn/content-studio/pull/1)
 - **Base commit:** 0765691851e60b70db5af9f269775aa7c2c1b2a9
 - **Lead thread:** 3c8f59af-73e9-4797-b2e6-7d4eeb6ff5fb
 - **Bulletin:** `docs/handoffs/0001-notes.md`
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 

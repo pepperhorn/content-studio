@@ -13,7 +13,7 @@ See the [runtime decision](decisions/0001-local-runtime.md) and [delivery gates]
 
 ## Reproduce the disposable test
 
-These results come from the preliminary standalone spike. The implementation task packages the reproducer in `spikes/phase-zero`. Run the commands inside the spike directory using Node 26.13.1 and npm 11.20.0 on Linux x64.
+The reproducer is packaged in `spikes/phase-zero`. Run the commands inside that directory using Node 26.13.1 and npm 11.20.0 on Linux x64. The [required GitHub Actions check](https://github.com/pepperhorn/content-studio/actions/runs/52906120065/job/163792228966) passed on [PR #1](https://github.com/pepperhorn/content-studio/pull/1). Local verification passed on the merge candidate and again on `main` at `f814ee2`.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -22,7 +22,7 @@ npm test
 
 Tested Astro 7.5.5, @astrojs/node 11.2.3, Drizzle ORM 0.45.4 and better-sqlite3 13.2.0. Plain npm ci attempted a native rebuild and failed because make was absent. The command above uses the packaged binary on this platform. Other platforms remain untested.
 
-The harness injects synthetic subjects into the built middleware on loopback. Both authorized responses contained only the expected marker. The separate worker completed one job and denied the revoked one. The test removes its temporary database on success. Discard the extracted directory after the run.
+The harness injects synthetic subjects into the built middleware on loopback. Both authorized responses contained only the expected marker. The separate worker completed one job before membership was revoked and denied the next job. The test verifies temporary database, server and worker cleanup after both success and a controlled failure.
 
 This checks fixture identity and a local state transition only. Production authentication, migrations, durable leases and provider contracts remain unverified.
 
