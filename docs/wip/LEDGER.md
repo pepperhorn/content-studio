@@ -17,7 +17,7 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t1, 0002-t2, 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
-| 0002-t1 | Authenticated online capture and inbox | changes-requested | child 0002-t1-review-fix-r1 | gated | codex/gpt-6.3-astra | orch/0002-t1-online-capture | https://github.com/pepperhorn/content-studio/pull/2 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t1-online-capture--lead-to-impl.md | 2026-12-31 |
+| 0002-t1 | Authenticated online capture and inbox | changes-requested | ci | gated | codex/gpt-6.3-astra | orch/0002-t1-online-capture | https://github.com/pepperhorn/content-studio/pull/2 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t1-online-capture--lead-to-impl.md | 2026-12-31 |
 | 0002-t2 | PWA share, recording and resumable offline capture | planned | deps: 0002-t1 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 | 0002-t3 | Recoverable archive, worker and demo readiness | planned | deps: 0002-t2 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
@@ -45,6 +45,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002-t1 — Updated draft at 86a118421156573707248f995e76a0583e8516bf. Both inbox fixes plus session replacement, class ranking and streamed JSON byte cap, with 13 clean local tests. Host Phase 0 passed and Phase 1 running. Wait for hosted evidence to dispatch two delta reviews.
 2026-12-31 0002-t1 in-review→changes-requested — Both reviews complete. Local 53c57a82699dd07a4c7575a5a4a50e46acea4264 fixes R1a-2 and retained the R1a-1/R1b-1 CI timing regression. Add in-scope R1a-7 session replacement, R1b-2 class ordering and R1b-3 streamed byte cap, verify, and push one batch. Existing implementer task node:delegated-task:command%3Amcp%3A77f4c2a8-7caa-447c-9f07-7cacd577bcd5%3Athread-send%3A0002-t1-review-fix-r1. Defer remaining cleanup until merge.
 2026-12-31 0002-t1 — review: round=1 seat=b coverage=full, thread thread:delegated-task:command%3Amcp%3A77f4c2a8-7caa-447c-9f07-7cacd577bcd5%3Adelegate-task%3A0002-t1-review-r1-b, Alibaba, sha=7ca387349e300bdee81d61304d5cc531b3d109d3, https://github.com/pepperhorn/content-studio/pull/2#pullrequestreview-6571668446
 2026-12-31 0002-t1 — Seat a requests changes for hosted Phase 1 failure R1a-1 and unsaved edit/selection loss on refresh R1a-2. Existing implementer resumed locally on cbfa76e to fix R1a-2 and retain the CI regression. Task node:delegated-task:command%3Amcp%3A77f4c2a8-7caa-447c-9f07-7cacd577bcd5%3Athread-send%3A0002-t1-drafts-fix-r1. PR remains on original head for seat b. Consider R1a-7 before T2 actor-bound offline staging.
