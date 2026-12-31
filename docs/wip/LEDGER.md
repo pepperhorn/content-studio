@@ -15,7 +15,7 @@ Next ID: 0003
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 
-| 0002 | Phase 1 secure capture and archive | planned | lead: request Phase 1 plan review | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
+| 0002 | Phase 1 secure capture and archive | planned | review 0002-planreview-r1-a, 0002-planreview-r1-b | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
 ## Done / closed
 
@@ -41,6 +41,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002 — Phase 1 plan commit 5528d02ddc7bb3583542f75cf5869ab2275d3c0e, blob 177682993ae85bb4e8009087f6f8c0f8877fe8eb. Seat a Anthropic claude-sonnet-5-6 task node:delegated-task:command%3Amcp%3A2a07adf0-82b4-470d-a2ae-4ee9067ca325%3Adelegate-task%3A0002-planreview-r1-a thread thread:delegated-task:command%3Amcp%3A2a07adf0-82b4-470d-a2ae-4ee9067ca325%3Adelegate-task%3A0002-planreview-r1-a. Seat b Alibaba qwen4-max task node:delegated-task:command%3Amcp%3A2a07adf0-82b4-470d-a2ae-4ee9067ca325%3Adelegate-task%3A0002-planreview-r1-b thread thread:delegated-task:command%3Amcp%3A2a07adf0-82b4-470d-a2ae-4ee9067ca325%3Adelegate-task%3A0002-planreview-r1-b.
 2026-12-31 0002 proposed→planned — Human: Approve the spec and plan with gated autonomy. Scope is development intake, reviewed merges remain gated.
 2026-12-31 0002 — Reviewed spec is unchanged. Ask for one scope, plan and autonomy approval before independent plan review.
 2026-12-31 0002 — Spec review: APPROVED, reviewer Anthropic, spec blob d7a40db98990eef125e58e931ab45f04eb235839. R2a-1 through R2a-11 resolved. N1 record and compare classification at restore; N2 keep existing data locally recoverable under current permissions while disabling new intake/replay and remote writes; N3 encrypt original-object backups too. Record these checks in the draft plan without editing the reviewed spec. Worktree /home/t3box/.t3/worktrees/content-studio/t3-387ce916-7a3daa722c6f8333 on t3/0002-confirm-capture-policy-and-verifier.
