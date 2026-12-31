@@ -58,6 +58,7 @@ Last health scan: never
 | 3/R1a-6 | pending list | Turning off Synthetic can leave the owner without a way to discard a pending row. | apps/web/src/queue.ts:91 at c5519bd | #3 | 2026-12-31 | 0 | open |
 | 3/R1a-7 | recording controls | The offline opt-in is locked while a recording exists, so the upload fallback requires downloading and reattaching the recording. | apps/web/src/record.ts:33 at c5519bd | #3 | 2026-12-31 | 0 | open |
 | 3/R1a-8 | preview port | A change in the default port changes the browser origin and leaves staged items at the old origin. | apps/web/start.ts:7 at c5519bd | #3 | 2026-12-31 | 0 | open |
+| 3/R2b-1 | staging | Report a recoverable upload error when a staged prefix has been removed outside the app. | packages/core/staging.ts:40 at b305ec3 | #3 | 2026-12-31 | 0 | open |
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
