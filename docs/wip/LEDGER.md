@@ -17,13 +17,13 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t2, 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
-| 0002-t2 | PWA share, recording and resumable offline capture | ready | lead: verify and merge approved revision | gated | codex/gpt-6.3-astra | orch/0002-t2-offline-capture | https://github.com/pepperhorn/content-studio/pull/3 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t2-offline-capture--lead-to-impl.md | 2026-12-31 |
 | 0002-t3 | Recoverable archive, worker and demo readiness | planned | lead: delegate | gated | codex/gpt-6.3-astra | orch/0002-t3-archive-restore | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t3-archive-restore--lead-to-impl.md | 2026-12-31 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0002-t2 | PWA share, recording and resumable offline capture | https://github.com/pepperhorn/content-studio/pull/3 | 2026-12-31 | PR https://github.com/pepperhorn/content-studio/pull/3 merged at 9a4c1a8802424b2e8db6e7176a1449061ee20de5 after approval at b305ec33468f38310627e6b45734c71e110aed87. Combined clean-install Phase 0 and Phase 1 verification and both focused offline regressions passed before and after merging. Hosted checks passed on the approved head. Physical Android pending. No worktrees or branches kept. T3 unblocked. |
 | 0002-t1 | Authenticated online capture and inbox | https://github.com/pepperhorn/content-studio/pull/2 | 2026-12-31 | PR https://github.com/pepperhorn/content-studio/pull/2 merged at 2d7213e6a84441bc814578797d013c34dad6eacb after both required hosted checks and exact-head approval. Combined Phase 0 and Phase 1 verification passed on candidate and merged main. No worktrees kept. Deferred review items recorded in Cleanup. T2 unblocked. |
 | 0001 | Phase 0 local runtime spike | https://github.com/pepperhorn/content-studio/pull/1 | 2026-12-31 | PR #1 https://github.com/pepperhorn/content-studio/pull/1 merged at f814ee25b869389356b2e603fb413127a7768933. Required hosted Phase 0 build and test passed. Candidate merged into f545b60 and main f814ee2 both passed cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test. No worktrees kept. This verifies the local runtime, with no live deployment verification. |
 
@@ -64,6 +64,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002-t2 ready→closed — PR https://github.com/pepperhorn/content-studio/pull/3 merged at 9a4c1a8802424b2e8db6e7176a1449061ee20de5 after approval at b305ec33468f38310627e6b45734c71e110aed87. Combined clean-install Phase 0 and Phase 1 verification and both focused offline regressions passed before and after merging. Hosted checks passed on the approved head. Physical Android pending. No worktrees or branches kept. T3 unblocked. GBrain: projects/content-studio/outcomes/0002-t2-offline-capture
 2026-12-31 0002-t2 — Human: "Approve merging PR #3 at b305ec3 and continue with archive and restore". Matched the live head b305ec33468f38310627e6b45734c71e110aed87.
 2026-12-31 0002-t2 in-review→ready — Gate human at b305ec33468f38310627e6b45734c71e110aed87; would be human at full. Exact-head independent approvals and both required CI checks pass; both blockers fixed. Shadow, size 1927, one-way migration and high risk, protected auth and schema paths, and merge deploys. Physical Android needs separate dev testing.
 2026-12-31 0002-t2 — review: round=3 seat=a coverage=delta, thread thread:delegated-task:command%3Amcp%3A821c1f5d-1896-463e-be92-3de54e03efd3%3Adelegate-task%3A0002-t2-review-r3-a, Anthropic, sha=b305ec33468f38310627e6b45734c71e110aed87, https://github.com/pepperhorn/content-studio/pull/3#pullrequestreview-6572689647
