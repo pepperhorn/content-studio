@@ -1,0 +1,13 @@
+---
+const { subject, search } = Astro.locals
+if (!subject || Astro.request.headers.has('x-user')) {
+  return new Response(null, { status: 401 })
+}
+const rows = search(subject, Astro.url.searchParams.get('workspace'))
+if (!rows) return new Response(null, { status: 403 })
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+---
+<html lang="en">
+  <head><title>Fixture</title></head>
+  <body>{rows.map(row => <p>{row.body}</p>)}</body>
+</html>

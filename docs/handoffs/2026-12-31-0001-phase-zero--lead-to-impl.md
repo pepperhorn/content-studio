@@ -44,4 +44,4 @@ None.
 
 ## Receiver ack
 
-<!-- Fill in and commit before implementation. -->
+I will package the synthetic loopback spike, verify both subjects against both workspaces, and prove that the worker rechecks membership after a committed revocation. I will check the live SQLite settings and cleanup on success and failure, then report all five T1 results in a separate handoff and open a draft PR. No open questions.
