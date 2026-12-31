@@ -61,4 +61,4 @@ None for the synthetic implementation. Report a scope or contract change to the 
 
 ## Receiver ack
 
-<!-- Fill in and commit before implementing. -->
+I will extend the existing loopback rehearsal through authorized snapshot, fenced publication, offline verification and isolated recovery. I will exercise encrypted database, original and archive recovery with disposable age keys and check class filtering with a local B2 double. I will preserve upload receipts and trim, run both clean suites and the stale lease control, and return evidence on a draft PR. No open questions.
