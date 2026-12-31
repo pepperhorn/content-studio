@@ -3,6 +3,14 @@ import { eligible, queue, type Profile, type RequestStudio, type Row } from './q
 
 const binding = 'studio-offline'
 const current = 'studio-workspace'
+const barrier = 'studio-signout'
+export function signedOut() {
+  try {
+    return localStorage.getItem(barrier)
+  } catch {
+    return null
+  }
+}
 export function forgetTab() {
   try {
     sessionStorage.removeItem(binding)
@@ -10,12 +18,32 @@ export function forgetTab() {
     /* Storage may be disabled. */
   }
 }
-export function resetBrowser() {
+export function signOut(workspace: string) {
   try {
     localStorage.removeItem(current)
+    localStorage.setItem(barrier, workspace)
   } catch {
     /* Online intake still works with browser storage disabled. */
   }
+}
+// Serialize session changes across tabs so a delayed logout cannot revoke a new login.
+export function changeSession(work: () => Promise<void>) {
+  return navigator.locks ? navigator.locks.request('studio-session', work) : work()
+}
+export function revokeOnReconnect() {
+  return changeSession(async () => {
+    const w = signedOut()
+    if (!w || w === '.' || !navigator.onLine) return
+    const path = '/v1/workspaces/' + encodeURIComponent(w) + '/'
+    const response = await fetch(path + 'profile')
+    if (response.ok) {
+      const { csrf } = await response.json()
+      if (signedOut() !== w) return
+      const result = await fetch(path + 'logout', { method: 'POST', headers: { 'X-CSRF': csrf } })
+      if (!result.ok && result.status !== 401) return
+    } else if (response.status !== 401) return
+    if (signedOut() === w) localStorage.setItem(barrier, '.')
+  })
 }
 export function lastWorkspace() {
   try {
@@ -28,6 +56,7 @@ export function remember(workspace: string) {
   try {
     sessionStorage.removeItem(binding)
     localStorage.setItem(current, workspace)
+    localStorage.removeItem(barrier)
   } catch {
     /* Storage is optional for online intake. */
   }

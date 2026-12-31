@@ -2,7 +2,10 @@ import { recorder } from './record.ts'
 import {
   setupOffline,
   offlineProfile,
-  resetBrowser,
+  signOut,
+  signedOut,
+  revokeOnReconnect,
+  changeSession,
   remember,
   lastWorkspace,
   forgetTab,
@@ -59,9 +62,18 @@ const drafts = new Map<
   { revision: number; tags: string; annotation: string; dismissed: boolean }
 >()
 const selected = new Set<string>()
+const sessionRequests = new AbortController()
 const sessionChanges = new BroadcastChannel('studio-session')
 function resetSession() {
   find('#studio').hidden = true
+  sessionRequests.abort()
+  recording?.reset(true)
+  find('#pending').replaceChildren()
+  find('#results').replaceChildren()
+  find('#concepts').replaceChildren()
+  capture.onreset = null
+  capture.reset()
+  report('')
   drafts.clear()
   selected.clear()
   csrf = ''
@@ -106,6 +118,7 @@ async function request(path: string, body?: unknown, method = body ? 'POST' : 'G
     headers.set('Content-Type', 'application/json')
   const response = await fetch(base() + path, {
     method,
+    signal: sessionRequests.signal,
     headers,
     body: body instanceof FormData || body instanceof Blob ? body : JSON.stringify(body),
   })
@@ -279,18 +292,35 @@ submit(login, async (data) => {
   workspace = String(data.get('workspace'))
   const file = data.get('grant')
   if (!(file instanceof File) || file.size !== 43) throw new Error('Choose a login grant file')
-  await request('login', { grant: await file.text() })
-  remember(workspace)
+  await changeSession(async () => {
+    await request('login', { grant: await file.text() })
+    remember(workspace)
+  })
   sessionChanges.postMessage('login')
   location.replace('/?workspace=' + encodeURIComponent(workspace))
 })
-find('#switch').onclick = () =>
-  void run(async () => {
-    await request('logout', {})
-    resetBrowser()
-    sessionChanges.postMessage('logout')
-    resetSession()
-  })
+find('#switch').onclick = () => {
+  signOut(workspace)
+  if (!signedOut() && csrf) {
+    void fetch(base() + 'logout', {
+      method: 'POST',
+      headers: { 'X-CSRF': csrf },
+      keepalive: true,
+    }).catch(() => {})
+  }
+  sessionChanges.postMessage('logout')
+  resetSession()
+}
+function finishSignOut() {
+  if (signedOut())
+    void revokeOnReconnect().catch(() =>
+      notice('Signed out locally. Reconnect to finish signing out on the server.'),
+    )
+}
+window.addEventListener('online', finishSignOut)
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && signedOut()) resetSession()
+})
 submit(search, async () => {
   report('')
   await refresh()
@@ -446,6 +476,14 @@ submit(capture, async (data) => {
   report('Received · ' + result.id)
 })
 async function start() {
+  if (signedOut()) {
+    finishSignOut()
+    if (shareId) {
+      void takeShare(shareId)
+      notice(fallback)
+    }
+    return
+  }
   if (!workspace || !/^[a-zA-Z0-9_-]{1,80}$/.test(workspace)) {
     if (shareId) {
       void takeShare(shareId)
@@ -476,6 +514,7 @@ async function start() {
       throw e
     }
   }
+  if (signedOut() || sessionRequests.signal.aborted) return
   window.setTimeout(resetSession, Math.max(0, profile.expires - Date.now()))
   writable = ['owner', 'editor'].includes(profile.role)
   find('#identity').textContent = workspace + ' · ' + profile.actor + ' (' + profile.role + ')'
