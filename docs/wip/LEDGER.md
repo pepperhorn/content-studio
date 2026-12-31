@@ -61,6 +61,9 @@ Last health scan: never
 | 3/R2b-1 | staging | Report a recoverable upload error when a staged prefix has been removed outside the app. | packages/core/staging.ts:40 at b305ec3 | #3 | 2026-12-31 | 0 | open |
 | 3/R3a-1 | audit | Record rejected finalization in the capture audit without private payloads or rolling back staging cleanup. | packages/core/studio.ts:119 at b305ec3, recovered 3/R2a-1 | #3 | 2026-12-31 | 0 | open |
 | 3/R3a-2 | share limits | Keep shared notes within the decoded limit usable when the browser encodes LF line endings as CRLF. | apps/web/public/sw.js:91 at b305ec3, recovered 3/R2a-2 | #3 | 2026-12-31 | 0 | open |
+| 4/R1a-1 | archive worker | Decouple local snapshot commit from B2 availability and renew remote work leases during puts before enabling live upload. | apps/worker/jobs.ts:84 at 789edc7 | #4 | 2026-12-31 | 0 | open |
+| 4/R1a-2 | archive manifest | Give remote packs a committed lineage so later attempts can distinguish published packs from abandoned uploads. | packages/core/manifest.ts:166 at 789edc7 | #4 | 2026-12-31 | 0 | open |
+| 4/R1a-3 | worker tests | Exercise the attempt fence with the stale worker resuming while the replacement is still running. | tests/phase-one/archive.test.ts:77 at 789edc7 | #4 | 2026-12-31 | 0 | open |
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
