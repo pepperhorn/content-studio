@@ -15,7 +15,7 @@ Next ID: 0003
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 
-| 0002 | Phase 1 secure capture and archive | planned | review 0002-planreview-r1-a, 0002-planreview-r1-b | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
+| 0002 | Phase 1 secure capture and archive | planned | review 0002-planreview-r1-b | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
 ## Done / closed
 
@@ -41,6 +41,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002 — Plan review r1-a Anthropic Sonnet 5.6 REVISE on 5528d02ddc7bb3583542f75cf5869ab2275d3c0e blob 177682993ae85bb4e8009087f6f8c0f8877fe8eb. Tighten file ownership, verification obligations across task seams, repeatable CI setup, offline tests and the approved loopback exception. Worktree /home/t3box/.t3/worktrees/content-studio/t3-9c306a3e-60ab6a565b4796e7 on t3/0002-review-phase-1-implementation-plan.
 2026-12-31 0002 — Phase 1 plan commit 5528d02ddc7bb3583542f75cf5869ab2275d3c0e, blob 177682993ae85bb4e8009087f6f8c0f8877fe8eb. Seat a Anthropic claude-sonnet-5-6 task node:delegated-task:command%3Amcp%3A2a07adf0-82b4-470d-a2ae-4ee9067ca325%3Adelegate-task%3A0002-planreview-r1-a thread thread:delegated-task:command%3Amcp%3A2a07adf0-82b4-470d-a2ae-4ee9067ca325%3Adelegate-task%3A0002-planreview-r1-a. Seat b Alibaba qwen4-max task node:delegated-task:command%3Amcp%3A2a07adf0-82b4-470d-a2ae-4ee9067ca325%3Adelegate-task%3A0002-planreview-r1-b thread thread:delegated-task:command%3Amcp%3A2a07adf0-82b4-470d-a2ae-4ee9067ca325%3Adelegate-task%3A0002-planreview-r1-b.
 2026-12-31 0002 proposed→planned — Human: Approve the spec and plan with gated autonomy. Scope is development intake, reviewed merges remain gated.
 2026-12-31 0002 — Reviewed spec is unchanged. Ask for one scope, plan and autonomy approval before independent plan review.
