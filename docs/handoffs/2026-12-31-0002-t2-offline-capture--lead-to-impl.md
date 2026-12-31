@@ -11,7 +11,8 @@
 - **Port:** 5222, loopback only. Tests may use ephemeral loopback ports.
 - **Lead thread:** 3c8f59af-73e9-4797-b2e6-7d4eeb6ff5fb
 - **Bulletin:** `docs/handoffs/0002-notes.md`
-- **Status:** open
+- **Status:** closed
+- **PR:** [#3](https://github.com/pepperhorn/content-studio/pull/3), merged as `9a4c1a8` on 2026-12-31
 
 ## Goal
 

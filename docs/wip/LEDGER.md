@@ -18,7 +18,7 @@ Next ID: 0003
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t2, 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
 | 0002-t2 | PWA share, recording and resumable offline capture | ready | lead: verify and merge approved revision | gated | codex/gpt-6.3-astra | orch/0002-t2-offline-capture | https://github.com/pepperhorn/content-studio/pull/3 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t2-offline-capture--lead-to-impl.md | 2026-12-31 |
-| 0002-t3 | Recoverable archive, worker and demo readiness | planned | deps: 0002-t2 | gated | | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
+| 0002-t3 | Recoverable archive, worker and demo readiness | planned | lead: delegate | gated | codex/gpt-6.3-astra | orch/0002-t3-archive-restore | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t3-archive-restore--lead-to-impl.md | 2026-12-31 |
 
 ## Done / closed
 

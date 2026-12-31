@@ -12,6 +12,6 @@ The approved plan divides the work among T1, T2 and T3. Implement the tasks in o
 
 ## T2 archive handoff
 
-[PR #3](https://github.com/pepperhorn/content-studio/pull/3) passed both hosted checks at `b305ec3`. Carry the optional first-audio trim through snapshot and restore alongside the canonical capture data. The trim leaves the original bytes intact. The committed receipt gates browser cleanup. Pending browser drafts and resumable staging files are outside the committed archive. SQLite keeps upload metadata and staging lives under the external data root on the same filesystem as originals. Preserve the upgrade from a populated v1 directory in verification.
+[PR #3](https://github.com/pepperhorn/content-studio/pull/3) passed both hosted checks at `b305ec3` and landed at `9a4c1a8`. Both local suites and the focused offline regressions passed before and after the merge. Carry the optional first-audio trim through snapshot and restore alongside the canonical capture data. The trim leaves the original bytes intact. The committed receipt gates browser cleanup. Pending browser drafts and resumable staging files are outside the committed archive. SQLite keeps upload metadata and staging lives under the external data root on the same filesystem as originals. Preserve the upgrade from a populated v1 directory in verification.
 
 Browser verification used synthetic recordings and shares. Physical Android installation, native share delivery and microphone behavior still need a device test. The private demo uses the intake and restore gates in the approved spec.
