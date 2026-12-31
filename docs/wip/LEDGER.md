@@ -17,7 +17,7 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t2, 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
-| 0002-t3 | Recoverable archive, worker and demo readiness | planned | lead: delegate | gated | codex/gpt-6.3-astra | orch/0002-t3-archive-restore | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t3-archive-restore--lead-to-impl.md | 2026-12-31 |
+| 0002-t3 | Recoverable archive, worker and demo readiness | dispatched | child 0002-t3-impl-r1 | gated | codex/gpt-6.3-astra | orch/0002-t3-archive-restore | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t3-archive-restore--lead-to-impl.md | 2026-12-31 |
 
 ## Done / closed
 
@@ -64,6 +64,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2026-12-31 0002-t3 planned→dispatched — Implementation dispatched after verified T2 merge. Astra high (gpt-6.3-astra, OpenAI), high review tier. Task node:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-impl-r1, thread thread:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-impl-r1; worktree /home/t3box/.t3/worktrees/content-studio/t3-ba944719-2a14ad6b87fe7074, started on t3/0002-t3-implement-workspace-archive-and. Synthetic worker, archive, encrypted backup and clean restore. Dev fixture only; private intake follows AC2 and AC9.
 2026-12-31 0002-t2 ready→closed — PR https://github.com/pepperhorn/content-studio/pull/3 merged at 9a4c1a8802424b2e8db6e7176a1449061ee20de5 after approval at b305ec33468f38310627e6b45734c71e110aed87. Combined clean-install Phase 0 and Phase 1 verification and both focused offline regressions passed before and after merging. Hosted checks passed on the approved head. Physical Android pending. No worktrees or branches kept. T3 unblocked. GBrain: projects/content-studio/outcomes/0002-t2-offline-capture
 2026-12-31 0002-t2 — Human: "Approve merging PR #3 at b305ec3 and continue with archive and restore". Matched the live head b305ec33468f38310627e6b45734c71e110aed87.
 2026-12-31 0002-t2 in-review→ready — Gate human at b305ec33468f38310627e6b45734c71e110aed87; would be human at full. Exact-head independent approvals and both required CI checks pass; both blockers fixed. Shadow, size 1927, one-way migration and high risk, protected auth and schema paths, and merge deploys. Physical Android needs separate dev testing.
