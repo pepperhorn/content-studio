@@ -1,9 +1,13 @@
+import { uploads } from './uploads.ts'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import type { Store } from '../db/index.ts'
 import { authorized, type Credential, requireIntake, revoke, sha } from './access.ts'
 import { attach, load, verifyFiles } from './originals.ts'
 import {
+  canonical,
+  type ChunkKey,
+  type UploadKey,
   check,
   type Capture,
   type Class,
@@ -23,9 +27,13 @@ function concept(store: Store, w: string, id: string) {
 }
 function item(store: Store, w: string, id: string): Item {
   const row = store.db.get<
-    Omit<Item, 'files' | 'tags' | 'dismissed'> & { tags: string; dismissed: number }
+    Omit<Item, 'files' | 'tags' | 'dismissed' | 'trim'> & {
+      trim: string | null
+      tags: string
+      dismissed: number
+    }
   >(sql`
-    SELECT c.id,c.actor,c.title,c.body AS text,c.url,c.classification,t.revision,t.tags,t.annotation,t.dismissed
+    SELECT c.trim,c.id,c.actor,c.title,c.body AS text,c.url,c.classification,t.revision,t.tags,t.annotation,t.dismissed
     FROM captures c JOIN triage t ON c.workspace=t.workspace AND c.id=t.capture
     WHERE c.workspace=${w} AND c.id=${id}`)
   check(row, 404)
@@ -34,7 +42,14 @@ function item(store: Store, w: string, id: string): Item {
   >(sql`SELECT o.id,o.format,o.length,o.digest,o.classification
     FROM attachments a JOIN classified_objects o ON o.workspace=a.workspace AND o.id=a.object
     WHERE a.workspace=${w} AND a.capture=${id} ORDER BY a.position`)
-  return { ...row, tags: JSON.parse(row.tags), dismissed: !!row.dismissed, files }
+  const { trim, ...data } = row
+  return {
+    ...data,
+    ...(trim ? { trim: JSON.parse(trim) } : {}),
+    tags: JSON.parse(row.tags),
+    dismissed: !!row.dismissed,
+    files,
+  }
 }
 function index(store: Store, w: string, id: string) {
   const c = item(store, w, id)
@@ -45,6 +60,24 @@ function index(store: Store, w: string, id: string) {
 
 export function studio(store: Store, w: string, auth: Credential) {
   const { db } = store
+  function commit(actor: string, input: Capture, bytes: Buffer[]): Receipt {
+    const { captureId, classification, title, text, url, files, trim } = input
+    requireIntake(store, w, classification)
+    verifyFiles(files, bytes)
+    const digest = sha(canonical(input))
+    const pending = uploads(store, w, actor)
+    const key = { captureId, digest }
+    const prior = pending.prior(key)
+    if (prior) return prior
+    pending.clear(key)
+    const id = randomUUID()
+    db.run(sql`INSERT INTO captures (workspace,id,actor,capture_id,classification,title,body,url,digest,received,trim)
+      VALUES (${w},${id},${actor},${captureId},${classification},${title},${text},${url},${digest},${store.now()},${trim ? JSON.stringify(trim) : null})`)
+    files.forEach((f, i) => attach(store, w, id, i, f, bytes[i]))
+    db.run(sql`INSERT INTO triage (workspace,capture) VALUES (${w},${id})`)
+    index(store, w, id)
+    return { workspace: w, actor, captureId, id, digest, status: 'received' }
+  }
   return {
     profile: () =>
       authorized(store, auth, w, 'profile', (p) => ({
@@ -63,35 +96,18 @@ export function studio(store: Store, w: string, auth: Credential) {
         return { ok: true }
       }),
     preflight: () => authorized(store, auth, w, 'preflight', () => undefined),
-    capture: (input: Capture, bytes: Buffer[]): Receipt =>
-      authorized(store, auth, w, 'capture', ({ actor }) => {
-        const { captureId, classification, title, text, url, files } = input
-        requireIntake(store, w, classification)
-        verifyFiles(files, bytes)
-        const digest = sha(
-          JSON.stringify([
-            title,
-            text,
-            url,
-            classification,
-            files.map((f) => [f.format, f.length, f.digest]),
-          ]),
-        )
-        const prior = db.get<{ id: string; digest: string }>(sql`SELECT id,digest FROM captures
-        WHERE workspace=${w} AND actor=${actor} AND capture_id=${captureId}`)
-        if (prior) check(prior.digest === digest, 409)
-        const id = prior?.id ?? randomUUID()
-        if (!prior) {
-          db.run(sql`INSERT INTO captures VALUES (${w},${id},${actor},${captureId},${classification},
-          ${title},${text},${url},${digest},${store.now()})`)
-          files.forEach((f, i) => {
-            attach(store, w, id, i, f, bytes[i])
-          })
-          db.run(sql`INSERT INTO triage (workspace,capture) VALUES (${w},${id})`)
-          index(store, w, id)
-        }
-        return { workspace: w, actor, captureId, id, digest, status: 'received' as const }
-      }),
+    capture: (input: Capture, bytes: Buffer[]) =>
+      authorized(store, auth, w, 'capture', ({ actor }) => commit(actor, input, bytes)),
+    beginUpload: (input: Capture) =>
+      authorized(store, auth, w, 'capture', ({ actor }) => uploads(store, w, actor).begin(input)),
+    uploadChunk: (key: ChunkKey, bytes: Buffer) =>
+      authorized(store, auth, w, 'capture', ({ actor }) =>
+        uploads(store, w, actor).chunk(key, bytes),
+      ),
+    finalizeUpload: (key: UploadKey) =>
+      authorized(store, auth, w, 'capture', ({ actor }) =>
+        uploads(store, w, actor).finalize(key, (input, bytes) => commit(actor, input, bytes)),
+      ),
     search: (q: string, dismissed: boolean) =>
       authorized(store, auth, w, 'search', () => {
         const match = q.trim()
@@ -136,7 +152,8 @@ export function studio(store: Store, w: string, auth: Credential) {
           check(existing?.revision === target.revision, 409)
           db.run(sql`UPDATE concepts SET revision=${revision},classification=${classification}
           WHERE workspace=${w} AND id=${id}`)
-        } else db.run(sql`INSERT INTO concepts VALUES (${w},${id},${target.title},${classification},1)`)
+        } else
+          db.run(sql`INSERT INTO concepts VALUES (${w},${id},${target.title},${classification},1)`)
         for (const source of sources) {
           db.run(sql`INSERT INTO sources VALUES (${w},${id},${source}) ON CONFLICT DO NOTHING`)
         }

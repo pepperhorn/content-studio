@@ -37,7 +37,7 @@ test('operator bootstrap persists, migrations reopen and enforce workspace forei
   const db = store.db.$client
   for (const [key, value] of Object.entries({
     foreign_keys: 1,
-    user_version: 1,
+    user_version: 2,
     busy_timeout: 3000,
     journal_mode: 'wal',
     integrity_check: 'ok',

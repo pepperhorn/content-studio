@@ -1,5 +1,16 @@
 import { z } from 'zod'
-import { capture, classification, fileInfo, id, role, promote, triage } from './domain.ts'
+import {
+  uploadKey,
+  chunkKey,
+  trim,
+  capture,
+  classification,
+  fileInfo,
+  id,
+  role,
+  promote,
+  triage,
+} from './domain.ts'
 
 const prefix = '/v1/workspaces/{workspace}/'
 const revision = z.int().positive()
@@ -12,6 +23,7 @@ const receipt = z.object({
   status: z.literal('received'),
 })
 const item = triage.extend({
+  trim: trim.optional(),
   id,
   actor: id,
   classification,
@@ -45,7 +57,10 @@ function endpoint(scope: string, response: z.ZodType, body?: z.ZodType) {
   const parameters = [parameter('workspace')]
   if (['read', 'triage', 'download'].includes(scope)) parameters.push(parameter('id'))
   if (scope === 'search')
-    parameters.push(parameter('q', 'query', z.string()), parameter('dismissed', 'query', z.boolean()))
+    parameters.push(
+      parameter('q', 'query', z.string()),
+      parameter('dismissed', 'query', z.boolean()),
+    )
   const content = body ? json(body) : undefined
   if (scope === 'capture' && content)
     Object.assign(content, {
@@ -54,7 +69,10 @@ function endpoint(scope: string, response: z.ZodType, body?: z.ZodType) {
           type: 'object',
           required: ['metadata'],
           properties: {
-            metadata: { type: 'string', description: 'JSON capture body with ordered file descriptors' },
+            metadata: {
+              type: 'string',
+              description: 'JSON capture body with ordered file descriptors',
+            },
             file: { type: 'array', maxItems: 4, items: { type: 'string', format: 'binary' } },
           },
         },
@@ -87,7 +105,7 @@ export const openapi = {
     title: 'Content Studio',
     version: '1.0.0',
     description:
-      'Operation IDs are service scopes except login, logout and profile. Browser writes require same origin. Login needs X-Studio: login. A successful login replaces the prior cookie session. X-CSRF from profile is required on cookie writes and checked when supplied on reads. A stale value returns 401.',
+      'Operation IDs are service scopes except login, logout and profile. beginUpload, uploadChunk and finalizeUpload use capture scope and synthetic classification only. Browser writes require same origin. Login needs X-Studio: login. A successful login replaces the prior cookie session. X-CSRF from profile is required on cookie writes and checked when supplied on reads. A stale value returns 401.',
   },
   components: {
     securitySchemes: {
@@ -114,10 +132,52 @@ export const openapi = {
       ),
     },
     [prefix + 'logout']: { post: endpoint('logout', z.object({ ok: z.boolean() })) },
+    [prefix + 'uploads']: {
+      post: {
+        ...endpoint(
+          'beginUpload',
+          z.union([
+            receipt,
+            z.object({
+              status: z.literal('pending'),
+              digest: fileInfo.shape.digest,
+              next: z.array(z.int()),
+            }),
+          ]),
+          capture,
+        ),
+        description:
+          'Reserve declared sizes or resume. next lists the next zero-based sequence for each file. Staging expires after 24 hours idle.',
+      },
+    },
+    [prefix + 'chunks']: {
+      post: {
+        ...endpoint('uploadChunk', z.object({ next: z.int() }), z.string()),
+        description:
+          'Send ordered 1 MiB chunks except the last remainder. digest identifies the request and chunkDigest is SHA-256 of this body.',
+        parameters: [
+          parameter('workspace'),
+          ...Object.entries(chunkKey.shape).map(([name, schema]) => ({
+            ...parameter(name, 'query', schema),
+            required: true,
+          })),
+        ],
+        requestBody: {
+          required: true,
+          content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
+        },
+      },
+    },
+    [prefix + 'finalize']: { post: endpoint('finalizeUpload', receipt, uploadKey) },
     [prefix + 'captures']: { post: endpoint('capture', receipt, capture) },
-    [prefix + 'captures/{id}']: { get: endpoint('read', item), patch: endpoint('triage', item, triage) },
+    [prefix + 'captures/{id}']: {
+      get: endpoint('read', item),
+      patch: endpoint('triage', item, triage),
+    },
     [prefix + 'originals/{id}']: { get: endpoint('download', z.string()) },
-    [prefix + 'search']: { get: endpoint('search', z.object({ count: z.int(), items: z.array(item) })) },
+    [prefix + 'search']: {
+      get: endpoint('search', z.object({ count: z.int(), items: z.array(item) })),
+    },
     [prefix + 'promotions']: { post: endpoint('promote', z.object({ id, revision }), promote) },
     [prefix + 'board']: { get: endpoint('board', z.array(concept)) },
   },

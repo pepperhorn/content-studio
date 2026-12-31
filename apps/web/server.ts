@@ -3,12 +3,23 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
-import { capture, check, Fault, id, promote, search, triage } from '../../packages/contracts/domain.ts'
+import { expireUploads } from '../../packages/core/uploads.ts'
+import {
+  chunkKey,
+  uploadKey,
+  capture,
+  check,
+  Fault,
+  id,
+  promote,
+  search,
+  triage,
+} from '../../packages/contracts/domain.ts'
 import { exchange, sha, type Credential } from '../../packages/core/access.ts'
 import { recover } from '../../packages/core/originals.ts'
 import { studio } from '../../packages/core/studio.ts'
 import type { Store } from '../../packages/db/index.ts'
-import { json, upload } from './body.ts'
+import { chunk, json, upload } from './body.ts'
 
 const login = z.strictObject({ grant: z.string().length(43) })
 const cookieName = 'studio_session'
@@ -65,7 +76,21 @@ async function api(store: Store, req: IncomingMessage, res: ServerResponse, url:
     }
     case 'POST captures':
       app.preflight()
-      return upload(req, w, (metadata, files) => app.capture(capture.parse(metadata), files))
+      return upload(req, store, w, (metadata, files) => app.capture(capture.parse(metadata), files))
+    case 'POST uploads':
+      return app.beginUpload(capture.parse(await json(req)))
+    case 'POST chunks': {
+      app.preflight()
+      const params = Object.fromEntries(url.searchParams)
+      const key = chunkKey.parse({
+        ...params,
+        file: Number(params.file),
+        sequence: Number(params.sequence),
+      })
+      return app.uploadChunk(key, await chunk(req))
+    }
+    case 'POST finalize':
+      return app.finalizeUpload(uploadKey.parse(await json(req)))
     case 'GET captures':
       return app.read(id.parse(resource))
     case 'GET search': {
@@ -94,8 +119,9 @@ async function api(store: Store, req: IncomingMessage, res: ServerResponse, url:
 
 export async function preview(store: Store) {
   recover(store)
+  expireUploads(store)
   const { handler } = await import(new URL('./dist/server/entry.mjs', import.meta.url).href)
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -138,4 +164,7 @@ export async function preview(store: Store) {
       } else res.destroy()
     }
   })
+  const cleanup = setInterval(() => expireUploads(store), 60000).unref()
+  server.once('close', () => clearInterval(cleanup))
+  return server
 }

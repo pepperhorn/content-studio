@@ -26,7 +26,7 @@ test('JSON reads stop at the first chunk over one MiB', async () => {
 test('must-not-break: two owner views, missing and foreign IDs, exact scoped counts', async (t) => {
   const { workspace, base, origin } = await fixture(t)
   const spec = await (await fetch(origin + '/v1/openapi.json')).json()
-  assert.equal(Object.keys(spec.paths).length, 9)
+  assert.equal(Object.keys(spec.paths).length, 12)
   assert.equal((await fetch(base + 'north/fixture-login', { method: 'POST' })).status, 401)
   for (const classification of ['synthetic', 'cloud', 'local']) {
     const a = workspace('north-' + classification, 'alice', classification === 'synthetic')

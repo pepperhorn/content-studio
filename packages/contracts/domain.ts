@@ -4,7 +4,15 @@ export const MiB = 1024 * 1024
 export const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/)
 export const role = z.enum(['owner', 'editor', 'viewer', 'reviewer', 'publisher'])
 export const classification = z.enum(['synthetic', 'cloud', 'local'])
-export const operation = z.enum(['capture', 'search', 'read', 'triage', 'promote', 'board', 'download'])
+export const operation = z.enum([
+  'capture',
+  'search',
+  'read',
+  'triage',
+  'promote',
+  'board',
+  'download',
+])
 export type Operation = z.infer<typeof operation>
 export type Class = z.infer<typeof classification>
 export type Role = z.infer<typeof role>
@@ -17,6 +25,18 @@ export const fileInfo = z.strictObject({
     .max(64 * MiB),
   digest: z.string().regex(/^[a-f0-9]{64}$/),
 })
+export const uploadKey = z.strictObject({ captureId: id, digest: fileInfo.shape.digest })
+export const chunkKey = uploadKey.extend({
+  file: z.int().min(0).max(3),
+  sequence: z.int().min(0).max(63),
+  chunkDigest: fileInfo.shape.digest,
+})
+export type UploadKey = z.infer<typeof uploadKey>
+export type ChunkKey = z.infer<typeof chunkKey>
+export type UploadStatus = { status: 'pending'; digest: string; next: number[] } | Receipt
+export const trim = z
+  .strictObject({ start: z.number().nonnegative(), end: z.number().positive() })
+  .refine((t) => t.start < t.end)
 const field = (max: number) =>
   z
     .string()
@@ -24,7 +44,7 @@ const field = (max: number) =>
     .refine(
       (s) =>
         s.isWellFormed() &&
-        Buffer.byteLength(s) <= max &&
+        new TextEncoder().encode(s).length <= max &&
         !s.includes('\0') &&
         !/<\/?[a-z!][^<>]*>/i.test(s),
     )
@@ -39,14 +59,19 @@ export const capture = z
     url: field(4096)
       .refine((s) => !s || (/^https?:\/\//i.test(s) && URL.canParse(s)))
       .default(''),
+    trim: trim.optional(),
     files: z.array(fileInfo).max(4).default([]),
   })
   .refine(
     (c) =>
+      (!c.trim || ['webm', 'ogg', 'mp4', 'wav', 'mp3'].includes(c.files[0]?.format)) &&
       !!(c.title.trim() || c.text.trim() || c.url || c.files.length) &&
       c.files.reduce((sum, f) => sum + f.length, 0) <= 128 * MiB,
   )
-export const search = z.strictObject({ q: title.default(''), dismissed: z.boolean().default(false) })
+export const search = z.strictObject({
+  q: title.default(''),
+  dismissed: z.boolean().default(false),
+})
 export const triage = z.strictObject({
   revision: z.int().positive(),
   tags: z.array(field(128)).max(32),
@@ -111,4 +136,17 @@ export class Fault extends Error {
 }
 export function check(condition: unknown, status = 400): asserts condition {
   if (!condition) throw new Fault(status)
+}
+
+// Preserve T1 digests for captures without an edit.
+export function canonical(input: Capture) {
+  const { title, text, url, classification, files, trim } = input
+  return JSON.stringify([
+    title,
+    text,
+    url,
+    classification,
+    files.map((f) => [f.format, f.length, f.digest]),
+    ...(trim ? [[trim.start, trim.end]] : []),
+  ])
 }

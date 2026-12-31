@@ -25,10 +25,13 @@ export function connect(directory: string, now: () => number = Date.now) {
     const atomic = <T>(work: () => T) => db.transaction(work, { behavior: 'immediate' })
     atomic(() => {
       const version = sqlite.pragma('user_version', { simple: true })
-      check(version === 0 || version === 1)
+      check(version === 0 || version === 1 || version === 2)
       if (version === 0) {
         sqlite.exec(readFileSync(new URL('./migrations/001.sql', import.meta.url), 'utf8'))
-        sqlite.pragma('user_version = 1')
+      }
+      if (version !== 2) {
+        sqlite.exec(readFileSync(new URL('./migrations/002.sql', import.meta.url), 'utf8'))
+        sqlite.pragma('user_version = 2')
       }
     })
     return { db, dir, now, atomic, close: () => sqlite.close() }

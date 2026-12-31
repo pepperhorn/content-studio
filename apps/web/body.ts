@@ -1,5 +1,7 @@
 import type { IncomingMessage } from 'node:http'
 import { isUtf8 } from 'node:buffer'
+import type { Store } from '../../packages/db/index.ts'
+import { reserveOnline } from '../../packages/core/uploads.ts'
 import busboy from 'busboy'
 import { Fault, check, MiB } from '../../packages/contracts/domain.ts'
 
@@ -21,6 +23,16 @@ export async function json(req: IncomingMessage) {
   return readJson(req)
 }
 export async function readJson(stream: AsyncIterable<Buffer>) {
+  const bytes = await readBytes(stream)
+  check(isUtf8(bytes))
+  return parse(bytes.toString())
+}
+export async function chunk(req: IncomingMessage) {
+  check(req.headers['content-type'] === 'application/octet-stream')
+  length(req, MiB)
+  return readBytes(req)
+}
+async function readBytes(stream: AsyncIterable<Buffer>) {
   const parts: Buffer[] = []
   let total = 0
   for await (const part of stream) {
@@ -28,31 +40,24 @@ export async function readJson(stream: AsyncIterable<Buffer>) {
     check(total <= MiB, 413)
     parts.push(part)
   }
-  const bytes = Buffer.concat(parts)
-  check(isUtf8(bytes))
-  return parse(bytes.toString())
+  return Buffer.concat(parts)
 }
 
-// Reserve one maximum-size upload until verification and commit finish.
-const active = new Map<string, number>()
 export async function upload<T>(
   req: IncomingMessage,
+  store: Store,
   w: string,
   commit: (metadata: unknown, files: Buffer[]) => T,
 ) {
   if (req.headers['content-type'] === 'application/json') return commit(await json(req), [])
   check(req.headers['content-type']?.startsWith('multipart/form-data;'))
   length(req, 129 * MiB)
-  const count = active.get(w) ?? 0
-  check(count < 4, 429)
-  active.set(w, count + 1)
+  const release = reserveOnline(store, w)
   try {
     const { metadata, files } = await multipart(req)
     return commit(parse(metadata), files)
   } finally {
-    const remaining = (active.get(w) ?? 1) - 1
-    if (remaining) active.set(w, remaining)
-    else active.delete(w)
+    release()
   }
 }
 function multipart(req: IncomingMessage) {
