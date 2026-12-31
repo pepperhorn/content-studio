@@ -59,6 +59,8 @@ Last health scan: never
 | 3/R1a-7 | recording controls | The offline opt-in is locked while a recording exists, so the upload fallback requires downloading and reattaching the recording. | apps/web/src/record.ts:33 at c5519bd | #3 | 2026-12-31 | 0 | open |
 | 3/R1a-8 | preview port | A change in the default port changes the browser origin and leaves staged items at the old origin. | apps/web/start.ts:7 at c5519bd | #3 | 2026-12-31 | 0 | open |
 | 3/R2b-1 | staging | Report a recoverable upload error when a staged prefix has been removed outside the app. | packages/core/staging.ts:40 at b305ec3 | #3 | 2026-12-31 | 0 | open |
+| 3/R3a-1 | audit | Record rejected finalization in the capture audit without private payloads or rolling back staging cleanup. | packages/core/studio.ts:119 at b305ec3, recovered 3/R2a-1 | #3 | 2026-12-31 | 0 | open |
+| 3/R3a-2 | share limits | Keep shared notes within the decoded limit usable when the browser encodes LF line endings as CRLF. | apps/web/public/sw.js:91 at b305ec3, recovered 3/R2a-2 | #3 | 2026-12-31 | 0 | open |
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
