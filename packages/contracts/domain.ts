@@ -15,7 +15,7 @@ export const fileInfo = z.strictObject({
   digest: z.string().regex(/^[a-f0-9]{64}$/),
 })
 const field = (max:number) => z.string().max(max).refine(s =>
-  s.isWellFormed() && Buffer.byteLength(s) <= max && !s.includes('\0') && !/<\/?[a-z!][^>]*>/i.test(s))
+  s.isWellFormed() && Buffer.byteLength(s) <= max && !s.includes('\0') && !/<\/?[a-z!][^<>]*>/i.test(s))
 const title = field(512)
 const note = field(65536)
 export const capture = z.strictObject({

@@ -68,3 +68,12 @@ CREATE TABLE promotions (
   PRIMARY KEY (workspace,actor,request_id),
   FOREIGN KEY (workspace,concept) REFERENCES concepts(workspace,id)
 ) STRICT;
+CREATE VIEW classified_objects AS
+  SELECT o.*, CASE WHEN max(c.classification='local') THEN 'local'
+                   WHEN max(c.classification='cloud') THEN 'cloud' ELSE 'synthetic' END AS classification
+  FROM objects o JOIN attachments a ON a.workspace=o.workspace AND a.object=o.id
+  JOIN captures c ON c.workspace=a.workspace AND c.id=a.capture
+  GROUP BY o.workspace,o.id;
+CREATE VIEW classified_sources AS
+  SELECT s.*, c.classification FROM sources s JOIN concepts c
+  ON s.workspace=c.workspace AND s.concept=c.id;
