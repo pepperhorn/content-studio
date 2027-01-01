@@ -12,7 +12,8 @@
 - **Port:** 5223 for the disposable task preview, bound to 127.0.0.1. Tests use ephemeral loopback ports.
 - **Lead thread:** 3c8f59af-73e9-4797-b2e6-7d4eeb6ff5fb
 - **Bulletin:** [0002-notes.md](0002-notes.md)
-- **Status:** open
+- **Status:** closed
+- **PR:** [#4](https://github.com/pepperhorn/content-studio/pull/4), merged as `c133db9` on 2027-01-01
 
 ## Goal
 
