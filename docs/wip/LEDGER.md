@@ -17,7 +17,7 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | deps: 0002-t3 | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2026-12-31 |
 
-| 0002-t3 | Recoverable archive, worker and demo readiness | ready | human: approve merge of https://github.com/pepperhorn/content-studio/pull/4 at 789edc783598451343bb516268efb94ed776f199 | gated | codex/gpt-6.3-astra | orch/0002-t3-archive-restore | https://github.com/pepperhorn/content-studio/pull/4 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t3-archive-restore--lead-to-impl.md | 2026-12-31 |
+| 0002-t3 | Recoverable archive, worker and demo readiness | ready | lead: verify and merge approved revision | gated | codex/gpt-6.3-astra | orch/0002-t3-archive-restore | https://github.com/pepperhorn/content-studio/pull/4 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t3-archive-restore--lead-to-impl.md | 2027-01-01 |
 
 ## Done / closed
 
@@ -68,6 +68,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-01 0002-t3 — Human: "Merge." Reply to the approval request for PR #4. The live head matches 789edc783598451343bb516268efb94ed776f199.
 2026-12-31 0002-t3 in-review→ready — Gate human at 789edc783598451343bb516268efb94ed776f199, would be human at full. Exact-head reviews and both hosted checks passed; no open blockers. Shadow, 1044 counted lines, one-way v3 migration and high risk, protected auth, schema, CI and dependencies, and merge deploys. Private intake follows the merged dev recovery drill and operator policy approval.
 2026-12-31 0002-t3 — review: round=1 seat=b coverage=full, thread thread:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-review-r1-b, Alibaba, sha=789edc783598451343bb516268efb94ed776f199, https://github.com/pepperhorn/content-studio/pull/4#pullrequestreview-6579415613
 2026-12-31 0002-t3 — review: round=1 seat=a coverage=full, thread thread:delegated-task:command%3Amcp%3Abd7b7b71-3810-45c6-afb2-5fe063bcaf9d%3Adelegate-task%3A0002-t3-review-r1-a, Anthropic, sha=789edc783598451343bb516268efb94ed776f199, https://github.com/pepperhorn/content-studio/pull/4#pullrequestreview-6579409961
