@@ -17,12 +17,12 @@ Next ID: 0003
 
 | 0002 | Phase 1 secure capture and archive | dispatched | lead: close | gated | lead | | | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | | 2027-01-01 |
 
-| 0002-t3 | Recoverable archive, worker and demo readiness | ready | lead: verify and merge approved revision | gated | codex/gpt-6.3-astra | orch/0002-t3-archive-restore | https://github.com/pepperhorn/content-studio/pull/4 | | | docs/specs/0002-capture-and-archive.md | docs/plans/0002-capture-and-archive.md | docs/handoffs/2026-12-31-0002-t3-archive-restore--lead-to-impl.md | 2027-01-01 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0002-t3 | Recoverable archive, worker and demo readiness | https://github.com/pepperhorn/content-studio/pull/4 | 2027-01-01 | PR https://github.com/pepperhorn/content-studio/pull/4 merged at c133db9dd015ce7c973a002daa8a00a7fa9a2de4. Both hosted checks passed on 789edc7; Phase 0, Phase 1 with 43 checks, focused stale-lease and browser tests passed before and after merge. Separate clean loopback drill restored encrypted workspace pack and encrypted SQLite backup with paired original. No worktrees or branches kept. Physical Android and live B2 remain open. |
 | 0002-t2 | PWA share, recording and resumable offline capture | https://github.com/pepperhorn/content-studio/pull/3 | 2026-12-31 | PR https://github.com/pepperhorn/content-studio/pull/3 merged at 9a4c1a8802424b2e8db6e7176a1449061ee20de5 after approval at b305ec33468f38310627e6b45734c71e110aed87. Combined clean-install Phase 0 and Phase 1 verification and both focused offline regressions passed before and after merging. Hosted checks passed on the approved head. Physical Android pending. No worktrees or branches kept. T3 unblocked. |
 | 0002-t1 | Authenticated online capture and inbox | https://github.com/pepperhorn/content-studio/pull/2 | 2026-12-31 | PR https://github.com/pepperhorn/content-studio/pull/2 merged at 2d7213e6a84441bc814578797d013c34dad6eacb after both required hosted checks and exact-head approval. Combined Phase 0 and Phase 1 verification passed on candidate and merged main. No worktrees kept. Deferred review items recorded in Cleanup. T2 unblocked. |
 | 0001 | Phase 0 local runtime spike | https://github.com/pepperhorn/content-studio/pull/1 | 2026-12-31 | PR #1 https://github.com/pepperhorn/content-studio/pull/1 merged at f814ee25b869389356b2e603fb413127a7768933. Required hosted Phase 0 build and test passed. Candidate merged into f545b60 and main f814ee2 both passed cd spikes/phase-zero && npm ci --ignore-scripts --no-audit --no-fund && npm test. No worktrees kept. This verifies the local runtime, with no live deployment verification. |
@@ -68,6 +68,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-01 0002-t3 ready→closed — PR https://github.com/pepperhorn/content-studio/pull/4 merged at c133db9dd015ce7c973a002daa8a00a7fa9a2de4. Both hosted checks passed on 789edc7; Phase 0, Phase 1 with 43 checks, focused stale-lease and browser tests passed before and after merge. Separate clean loopback drill restored encrypted workspace pack and encrypted SQLite backup with paired original. No worktrees or branches kept. Physical Android and live B2 remain open. GBrain: projects/content-studio/outcomes/0002-phase1-capture-and-archive
 2027-01-01 0002 — Final Phase 1 PR #4 verified on merged main.
 2027-01-01 0002-t3 — Human: "Merge." Reply to the approval request for PR #4. The live head matches 789edc783598451343bb516268efb94ed776f199.
 2026-12-31 0002-t3 in-review→ready — Gate human at 789edc783598451343bb516268efb94ed776f199, would be human at full. Exact-head reviews and both hosted checks passed; no open blockers. Shadow, 1044 counted lines, one-way v3 migration and high risk, protected auth, schema, CI and dependencies, and merge deploys. Private intake follows the merged dev recovery drill and operator policy approval.
