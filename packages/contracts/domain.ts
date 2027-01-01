@@ -12,7 +12,20 @@ export const operation = z.enum([
   'promote',
   'board',
   'download',
+  'snapshot',
+  'job',
 ])
+export const snapshot = z.strictObject({ requestId: id })
+export const job = z.strictObject({
+  id,
+  state: z.enum(['queued', 'running', 'succeeded', 'failed']),
+  attempts: z.int().min(0).max(3),
+  sequence: z.int().positive().nullable(),
+  digest: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .nullable(),
+})
 export type Operation = z.infer<typeof operation>
 export type Class = z.infer<typeof classification>
 export type Role = z.infer<typeof role>
@@ -47,7 +60,7 @@ const field = (max: number) =>
         !s.includes('\0') &&
         !/<\/?[a-z!][^<>]*>/i.test(s),
     )
-const title = field(512)
+export const title = field(512)
 const note = field(65536)
 export const capture = z
   .strictObject({
@@ -112,6 +125,7 @@ export type Item = Omit<Capture, 'captureId' | 'files'> &
   Triage & {
     id: string
     actor: string
+    archived: boolean
     files: (Capture['files'][number] & { id: string; classification: Class })[]
   }
 export type Concept = {

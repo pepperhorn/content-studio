@@ -7,6 +7,11 @@ import { sql } from 'drizzle-orm'
 import { MiB, type Receipt } from '../../packages/contracts/domain.ts'
 import { sha } from '../../packages/core/access.ts'
 import { recordingLimit } from '../../apps/web/src/record.ts'
+import { child } from './fixture.ts'
+import { connect } from '../../packages/db/index.ts'
+import { studio } from '../../packages/core/studio.ts'
+import { collect } from '../../packages/core/export.ts'
+import { verifyPack } from '../../packages/core/pack.ts'
 import { mobilePreview } from './mobile.ts'
 
 function memo() {
@@ -164,6 +169,60 @@ test('must-not-break: offline reload, restart, failed finalize and lost receipt 
   await page.getByText('Blue concept', { exact: true }).waitFor()
   assert.equal((await alice.request('board')).length, 1)
   assert.deepEqual(await bob.request('board'), [])
+  await button('Inbox').click()
+  await button('Request snapshot').click()
+  await page.getByText('Snapshot · queued').waitFor()
+  const jobId = await label('Snapshot job ID').inputValue()
+  await bob.request('jobs/' + jobId, undefined, 404)
+  assert.deepEqual(await child('apps/worker/start.ts', [app.dir, '--once'], ''), [{ worked: true }])
+  await button('Check status').click()
+  await page.getByText('Snapshot · succeeded', { exact: false }).waitFor()
+  await page.locator('#results').getByText('Archived', { exact: false }).waitFor()
+  const job = await alice.request('jobs/' + jobId)
+  assert.equal(job.sequence, 1)
+  const pack = join(app.dir, 'archives', 'north', job.digest)
+  const manifest = verifyPack(pack)
+  const target = join(app.dir, 'clean')
+  await child('packages/cli/recovery.ts', ['restore-pack', pack, target], '')
+  const restored = connect(target)
+  t.after(() => restored.close())
+  const after = collect(restored, 'north')
+  for (const key of ['captures', 'objects', 'concepts', 'promotions', 'audit'] as const)
+    assert.deepEqual(after[key], manifest[key])
+  assert.equal(restored.db.all(sql`SELECT * FROM members`).length, 0)
+  for (const workspace of ['north', 'south']) {
+    const run = async (input: object, owner?: string) =>
+      (
+        await child(
+          'packages/cli/operator.ts',
+          [
+            target,
+            JSON.stringify({ workspace, actor: 'operator', ...input }),
+            ...(owner ? [owner] : []),
+          ],
+          '',
+        )
+      )[0].file
+    const owner = await run(
+      workspace === 'north' ? { action: 'claim' } : { action: 'bootstrap', synthetic: true },
+    )
+    const grant = await run(
+      { action: 'service', hours: 1, scopes: ['search', 'board', 'read', 'download'] },
+      owner,
+    )
+    const service = studio(restored, workspace, {
+      kind: 'service',
+      value: readFileSync(grant, 'utf8'),
+    })
+    const a = workspace === 'north' ? alice : bob
+    assert.deepEqual(service.search('Blue', false), await a.request('search?q=Blue'))
+    assert.deepEqual(service.board(), await a.request('board'))
+    if (workspace === 'north') assert.deepEqual(service.download(original.id), bytes)
+    else {
+      assert.throws(() => service.read(result.items[0].id), { status: 404 })
+      assert.throws(() => service.download(original.id), { status: 404 })
+    }
+  }
 })
 
 async function postShare(page: Page, text: string, title = '', file = false, url = '') {

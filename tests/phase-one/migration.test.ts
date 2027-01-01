@@ -39,7 +39,7 @@ test('operator bootstrap persists, migrations reopen and enforce workspace forei
   const db = store.db.$client
   for (const [key, value] of Object.entries({
     foreign_keys: 1,
-    user_version: 2,
+    user_version: 3,
     busy_timeout: 3000,
     journal_mode: 'wal',
     integrity_check: 'ok',
@@ -55,7 +55,7 @@ test('operator bootstrap persists, migrations reopen and enforce workspace forei
   assert.throws(() => db.exec("INSERT INTO members VALUES ('south','nobody','invalid')"), /CHECK/)
 })
 
-test('upgrade a populated v1 preview and reopen v2 without changing its receipt', (t) => {
+test('upgrade a populated v1 preview and reopen v3 without changing its receipt', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'studio-upgrade-'))
   t.after(() => rmSync(dir, { recursive: true }))
   const old = new Database(join(dir, 'studio.sqlite'))
@@ -84,7 +84,7 @@ test('upgrade a populated v1 preview and reopen v2 without changing its receipt'
     const store = connect(dir)
     const db = store.db.$client
     try {
-      assert.equal(db.pragma('user_version', { simple: true }), 2)
+      assert.equal(db.pragma('user_version', { simple: true }), 3)
       assert.deepEqual(
         db
           .prepare(`SELECT c.id,c.actor,c.capture_id,c.digest,c.trim,t.annotation
@@ -116,4 +116,36 @@ test('upgrade a populated v1 preview and reopen v2 without changing its receipt'
       store.close()
     }
   }
+})
+
+test('upgrade a populated v2 capture without changing trim or its digest', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-upgrade-'))
+  t.after(() => rmSync(dir, { recursive: true }))
+  const old = new Database(join(dir, 'studio.sqlite'))
+  const trim = JSON.stringify({ start: 0.1, end: 0.5 })
+  const digest = sha('fixture receipt')
+  try {
+    for (const file of ['001', '002'])
+      old.exec(
+        readFileSync(
+          new URL('../../packages/db/migrations/' + file + '.sql', import.meta.url),
+          'utf8',
+        ),
+      )
+    old.exec(`PRAGMA user_version=2;
+      INSERT INTO workspaces VALUES ('north',1);
+      INSERT INTO policies VALUES ('north','synthetic',1);`)
+    old
+      .prepare(
+        "INSERT INTO captures VALUES ('north','memo','alice','memo','synthetic','Idea','paper sail','',?,42,?)",
+      )
+      .run(digest, trim)
+    old.exec("INSERT INTO triage(workspace,capture) VALUES ('north','memo')")
+  } finally {
+    old.close()
+  }
+  const store = connect(dir)
+  t.after(() => store.close())
+  assert.deepEqual(store.db.get(sql`SELECT trim,digest FROM captures`), { trim, digest })
+  assert.equal(store.db.all(sql`SELECT * FROM archived`).length, 0)
 })

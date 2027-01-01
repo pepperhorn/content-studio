@@ -7,6 +7,7 @@ import { sweepStaging } from '../../packages/core/staging.ts'
 import { expireUploads } from '../../packages/core/uploads.ts'
 import {
   chunkKey,
+  snapshot,
   uploadKey,
   capture,
   check,
@@ -48,7 +49,7 @@ async function api(store: Store, req: IncomingMessage, res: ServerResponse, url:
   const method = req.method
   const action = method + ' ' + route
   if (resource !== undefined)
-    check(['GET captures', 'PATCH captures', 'GET originals'].includes(action), 404)
+    check(['GET captures', 'PATCH captures', 'GET originals', 'GET jobs'].includes(action), 404)
   if (action === 'POST login') {
     check(req.headers.origin === url.origin && req.headers['x-studio'] === 'login', 403)
     const { grant } = login.parse(await json(req))
@@ -111,6 +112,11 @@ async function api(store: Store, req: IncomingMessage, res: ServerResponse, url:
       return app.triage(id.parse(resource), triage.parse(await json(req)))
     case 'POST promotions':
       return app.promote(promote.parse(await json(req)))
+    case 'POST snapshots':
+      res.statusCode = 202
+      return app.snapshot(snapshot.parse(await json(req)).requestId)
+    case 'GET jobs':
+      return app.job(id.parse(resource))
     case 'GET board':
       return app.board()
     default:

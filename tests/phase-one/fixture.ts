@@ -109,7 +109,7 @@ export async function fixture(t: TestContext) {
         return Buffer.from(await response.arrayBuffer())
       }
       const result = await response.json()
-      if (expected !== 200) {
+      if (expected >= 400) {
         assert.ok(result.requestId)
         delete result.requestId
       }
@@ -132,6 +132,7 @@ export async function fixture(t: TestContext) {
     },
     dir,
     origin,
+    logs,
     base,
     port,
     workspace,

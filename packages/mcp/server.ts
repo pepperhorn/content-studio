@@ -37,7 +37,7 @@ async function handle(line: string) {
         return {
           ...response,
           result: {
-            isError: result.status !== 200,
+            isError: result.status >= 400,
             content: [{ type: 'text', text: JSON.stringify(result) }],
           },
         }

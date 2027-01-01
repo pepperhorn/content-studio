@@ -39,6 +39,30 @@ export function audit(
     sql`INSERT INTO audit VALUES (${workspace},${actor},${operation},${store.now()},${status})`,
   )
 }
+function permit(p: Principal, kind: Credential['kind'], scope: Operation) {
+  check(kind === 'session' || (kind === 'service' && JSON.parse(p.scopes).includes(scope)), 403)
+  if (['capture', 'triage', 'promote', 'snapshot'].includes(scope))
+    check(['owner', 'editor'].includes(p.role), 403)
+}
+export function requireSnapshot(
+  store: Store,
+  workspace: string,
+  actor: string,
+  credential: string,
+) {
+  const p = store.db.get<Principal & { kind: Credential['kind'] }>(sql`SELECT c.workspace,c.actor,c.id,c.expires,c.scopes,c.kind,m.role
+    FROM credentials c JOIN members m USING(workspace,actor)
+    WHERE c.workspace=${workspace} AND c.actor=${actor} AND c.id=${credential}`)
+  check(p && p.expires > store.now(), 403)
+  permit(p, p.kind, 'snapshot')
+  snapshotPolicy(store, workspace)
+}
+export function snapshotPolicy(store: Store, workspace: string) {
+  for (const row of store.db.all<{ classification: Class }>(
+    sql`SELECT DISTINCT classification FROM captures WHERE workspace=${workspace}`,
+  ))
+    requireIntake(store, workspace, row.classification)
+}
 export function authorized<T>(
   store: Store,
   credential: Credential,
@@ -50,7 +74,8 @@ export function authorized<T>(
     auditWorkspace = 'unresolved'
   try {
     return store.atomic(() => {
-      const p = store.db.get<Principal>(sql`SELECT c.workspace,c.actor,c.id,c.expires,c.scopes,m.role
+      const p =
+        store.db.get<Principal>(sql`SELECT c.workspace,c.actor,c.id,c.expires,c.scopes,m.role
         FROM credentials c JOIN members m USING(workspace,actor)
         WHERE c.digest=${sha(credential.value)} AND c.kind=${credential.kind}`)
       check(p, 401)
@@ -63,16 +88,10 @@ export function authorized<T>(
       else if (op === 'logout' || op === 'profile') check(credential.kind === 'session', 403)
       else {
         const scope = op === 'preflight' ? 'capture' : op
-        check(
-          credential.kind === 'session' ||
-            (credential.kind === 'service' && JSON.parse(p.scopes).includes(scope)),
-          403,
-        )
-        if (['capture', 'triage', 'promote'].includes(scope))
-          check(['owner', 'editor'].includes(p.role), 403)
+        permit(p, credential.kind, scope)
       }
       const result = work(p)
-      audit(store, workspace, actor, op, 200)
+      audit(store, workspace, actor, op, op === 'snapshot' ? 202 : 200)
       return result
     })
   } catch (error) {

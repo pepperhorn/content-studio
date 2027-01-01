@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
-import { capture, id, promote, search } from './domain.ts'
+import { capture, id, promote, search, snapshot } from './domain.ts'
 
 export const commands = {
   capture_create: z.strictObject({
@@ -9,10 +9,12 @@ export const commands = {
     bytes: z.array(z.base64()).max(4).default([]),
   }),
   workspace_search: z.strictObject({ workspace: id, input: search }),
+  archive_export: z.strictObject({ workspace: id, input: snapshot }),
+  job_get: z.strictObject({ workspace: id, input: z.strictObject({ id }) }),
   concept_promote: z.strictObject({ workspace: id, input: promote }),
 }
 export async function call(name: string, args: unknown) {
-  const [grantFile, port = '5222'] = process.argv.slice(2)
+  const [grantFile, port = '5223'] = process.argv.slice(2)
   const base = 'http://127.0.0.1:' + z.int().min(1).max(65535).parse(Number(port)) + '/v1/workspaces/'
   const headers = new Headers({ Authorization: 'Bearer ' + readFileSync(grantFile, 'utf8') })
   let path: string, body: string | FormData | undefined
@@ -29,6 +31,18 @@ export async function call(name: string, args: unknown) {
       const { workspace, input } = commands.workspace_search.parse(args)
       path =
         workspace + '/search?' + new URLSearchParams({ q: input.q, dismissed: String(input.dismissed) })
+      break
+    }
+    case 'job_get': {
+      const { workspace, input } = commands.job_get.parse(args)
+      path = workspace + '/jobs/' + input.id
+      break
+    }
+    case 'archive_export': {
+      const { workspace, input } = commands.archive_export.parse(args)
+      path = workspace + '/snapshots'
+      headers.set('content-type', 'application/json')
+      body = JSON.stringify(input)
       break
     }
     case 'concept_promote': {

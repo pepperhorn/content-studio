@@ -4,5 +4,5 @@
     "allowImportingTsExtensions": true, "erasableSyntaxOnly": true,
     "skipLibCheck": true, "lib": ["ESNext", "DOM", "DOM.Iterable"]
   },
-  "include": ["apps/web/**/*.ts","packages/**/*.ts","tests/phase-one/**/*.ts","scripts/phase-one/**/*.ts"]
+  "include": ["apps/web/**/*.ts","apps/worker/**/*.ts","packages/**/*.ts","tests/phase-one/**/*.ts","scripts/phase-one/**/*.ts"]
 }

@@ -9,7 +9,7 @@ try {
   const c = command.parse(JSON.parse(input))
   const store = connect(dir)
   try {
-    const key = c.action === 'bootstrap' ? '' : readFileSync(owner, 'utf8')
+    const key = c.action === 'bootstrap' || c.action === 'claim' ? '' : readFileSync(owner, 'utf8')
     const output = store.atomic(() => {
       const result = administer(store, c, key)
       if (!('value' in result)) return result
