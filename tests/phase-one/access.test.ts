@@ -7,12 +7,7 @@ import { kitCommand, fixture, sample, promotion, child, file, marker } from './f
 test('login is single-use, sessions expire and require origin and CSRF, headers never assign identity', async (t) => {
   const { origin, base, workspace, advance } = await fixture(t)
   const a = workspace('north', 'alice')
-  const headers = {
-    'Content-Type': 'application/json',
-    origin,
-    'X-Studio': 'login',
-    'X-User': 'other',
-  }
+  const headers = { 'Content-Type': 'application/json', origin, 'X-Studio': 'login', 'X-User': 'other' }
   const url = base + 'north/'
   assert.equal((await fetch(url + 'search', { headers })).status, 401)
   const exchange = (grant: string) =>
@@ -125,8 +120,7 @@ for (const mode of ['cli', 'mcp']) {
           return response.result
         }
         const input = { ...sample('sample', marker), files: [file(bytes)] }
-        const save = () =>
-          call('capture_create', input, 200, a.w, a.auth, [bytes.toString('base64')])
+        const save = () => call('capture_create', input, 200, a.w, a.auth, [bytes.toString('base64')])
         const receipt = await save()
         assert.equal(receipt.actor, a.actor)
         assert.deepEqual(await save(), receipt)

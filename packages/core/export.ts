@@ -57,14 +57,11 @@ export function collectVersion(db: Database.Database, w: string, created: number
       ...kit,
       recipe: JSON.parse(recipe),
       assets: db
-        .prepare(
+        .prepare<[string, string], { rights: string }>(
           'SELECT id,object,classification,kind,rights FROM kit_assets WHERE workspace=? AND version=? ORDER BY rowid',
         )
         .all(w, kit.version)
-        .map((row) => {
-          const { rights, ...asset } = row as { rights: string }
-          return { ...asset, rights: JSON.parse(rights) }
-        }),
+        .map(({ rights, ...asset }) => ({ ...asset, rights: JSON.parse(rights) })),
     }))
   return validate({
     ...(version === 3 ? { version: 1 } : { version: 2, kits: kits() }),

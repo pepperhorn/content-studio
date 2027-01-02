@@ -15,24 +15,14 @@ export const command = z.discriminatedUnion('action', [
     validateOnly: z.boolean(),
   }),
   z.strictObject({ action: z.literal('claim'), workspace: id, actor: id }),
-  z.strictObject({
-    action: z.literal('bootstrap'),
-    workspace: id,
-    actor: id,
-    synthetic: z.boolean(),
-  }),
+  z.strictObject({ action: z.literal('bootstrap'), workspace: id, actor: id, synthetic: z.boolean() }),
   z.strictObject({
     action: z.literal('member'),
     workspace: id,
     actor: id,
     role: role.or(z.literal('remove')),
   }),
-  z.strictObject({
-    action: z.literal('policy'),
-    workspace: id,
-    classification,
-    enabled: z.boolean(),
-  }),
+  z.strictObject({ action: z.literal('policy'), workspace: id, classification, enabled: z.boolean() }),
   z.strictObject({ action: z.literal('login'), workspace: id, actor: id }),
   z.strictObject({
     action: z.literal('service'),

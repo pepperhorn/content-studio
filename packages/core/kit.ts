@@ -1,17 +1,18 @@
-import { closeSync, constants, fstatSync, openSync, readFileSync, readSync } from 'node:fs'
+import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type Database from 'better-sqlite3'
-import { check } from '../contracts/domain.ts'
+import { check, MiB } from '../contracts/domain.ts'
 import { kitInput, validFormat, type Kit } from '../contracts/editorial.ts'
 import type { Store } from '../db/index.ts'
 import { authorized, requireIntake } from './access.ts'
 import { existingOriginal, recover, storeOriginal, verifyFiles } from './originals.ts'
 
-function readAsset(path: string, length: number) {
+function readInput(path: string, expected?: number) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
   try {
     const stat = fstatSync(fd)
-    check(stat.isFile() && stat.size === length)
+    const length = stat.size
+    check(stat.isFile() && length <= 64 * MiB && (expected === undefined || length === expected))
     const bytes = Buffer.alloc(length)
     let pos = 0
     while (pos < length) {
@@ -64,7 +65,8 @@ export function importKit(
       workspace,
       validateOnly ? 'validate-kit' : 'kit',
       ({ actor, expires }) => {
-        const input = kitInput.parse(JSON.parse(readFileSync(manifest, 'utf8')))
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(readInput(manifest))
+        const input = kitInput.parse(JSON.parse(text))
         const { version, classification, recipe } = input
         check(input.workspace === workspace, 403)
         requireIntake(store, workspace, classification)
@@ -80,7 +82,7 @@ export function importKit(
           check(validFormat(asset.kind, format))
           check(!formats.has(digest) || formats.get(digest) === format)
           formats.set(digest, format)
-          const bytes = readAsset(join(dirname(manifest), file), length)
+          const bytes = readInput(join(dirname(manifest), file), length)
           const info = { format, digest, length }
           verifyFiles([info], [bytes])
           if (validateOnly) existingOriginal(store, workspace, info)

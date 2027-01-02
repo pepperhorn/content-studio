@@ -541,7 +541,14 @@ for (const timing of ['projection', 'before object', 'before manifest']) {
     ])
     for (const value of [kit.version, object, receipt.id, 'reference.webm', sha(bytes), dir])
       assert.ok(!JSON.stringify([sent[0].Key, remote]).includes(value))
-    a.admin({ action: 'policy', classification: 'local', enabled: false })
+    const late = await a.request('snapshots', { requestId: 'late' }, 202)
+    await runNext(store, {
+      recipient,
+      b2,
+      beforeRemote: () => a.admin({ action: 'policy', classification: 'local', enabled: false }),
+    })
+    assert.equal((await a.request('jobs/' + late.id)).state, 'failed')
+    assert.equal(sent.length, 1)
     await a.request('snapshots', { requestId: 'disabled' }, 403)
     for (const validateOnly of [true, false])
       assert.throws(() => a.admin({ ...save({ ...kit, version: 'new' }), validateOnly }), {
