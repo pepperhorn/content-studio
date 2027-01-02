@@ -66,6 +66,8 @@ Last health scan: never
 | 4/R1a-2 | archive manifest | Give remote packs a committed lineage so later attempts can distinguish published packs from abandoned uploads. | packages/core/manifest.ts:166 at 789edc7 | #4 | 2026-12-31 | 0 | open |
 | 4/R1a-3 | worker tests | Exercise the attempt fence with the stale worker resuming while the replacement is still running. | tests/phase-one/archive.test.ts:77 at 789edc7 | #4 | 2026-12-31 | 0 | open |
 | 4/R1b-1 | archive worker | Reconcile pack directories left unreferenced when the database transaction rolls back after renaming a pack. | apps/worker/jobs.ts:91 at 789edc7 | #4 | 2026-12-31 | 0 | open |
+| 5/R2a-1 | web navigation | Return to the concept list when browser history has relabeled the preceding board entry as Inbox. | apps/web/src/client.ts:358 at c38ca16 | #5 | 2027-01-02 | 0 | open |
+| 5/R2a-2 | source links | Handle rare URL punctuation and adjacent Markdown markers without changing the target. | apps/web/src/sources.ts:21 at c38ca16 | #5 | 2027-01-02 | 0 | open |
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
