@@ -41,4 +41,4 @@ The targeted check opens a synthetic concept as a viewer, opens the linked captu
 
 ## Receiver ack
 
-<!-- Fill in and commit before implementing. -->
+I will make board concepts open on a reloadable root URL and show their ordered capture notes and HTTP(S) references through the existing workspace reads. I will preserve session and draft behavior, exercise viewer navigation and isolation on the synthetic mobile preview, and return the verified branch as a draft PR.
