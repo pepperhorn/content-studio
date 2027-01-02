@@ -13,7 +13,7 @@ Next ID: 0004
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0003 | [quick] Open concepts and read their sources | dispatched | child 0003-impl-r1 | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
+| 0003 | [quick] Open concepts and read their sources | in-review | lead: dispatch independent review | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
 
 
 
@@ -69,6 +69,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-02 0003 dispatched→in-review — Astra's exact return head 37c7d811af4077be8939f4af5bdc7fb88664b40b is a same-repo draft. UI and browser tests only within the handoff. Both local suites and 45 Phase 1 tests passed; hosted Phase 1 still running.
 2027-01-02 0003 — User asked to be notified when they can test. After exact-head review and required CI, stage this front-end-only candidate on the already-approved private development preview and verify the viewer can open both concepts and read their resolved sources. Notify with the working link and report merge approval separately if needed.
 2027-01-02 0003 — Quick UI, normal owner and standard review. Use existing board and capture read contracts and synthetic mobile viewer verification. Task node:delegated-task:command%3Amcp%3Aeb1f47bd-5e56-4a10-9b08-d6be1e285d75%3Adelegate-task%3A0003-impl-r1, thread thread:delegated-task:command%3Amcp%3Aeb1f47bd-5e56-4a10-9b08-d6be1e285d75%3Adelegate-task%3A0003-impl-r1, OpenAI; worktree /home/t3box/.t3/worktrees/content-studio/t3-ca9c8966-cc362703fbc5b94e, started on t3/0003-build-the-mobile-concept-source; role=ui provider=codex model=gpt-6.3-astra effort=high.
 2027-01-01 0002 dispatched→closed — All three Phase 1 tasks merged and verified. The synthetic capture-to-restore rehearsal and separate loopback local-only fixture recovery passed. Ready for operator-approved private demo intake. Private workspace, operator, class, purpose and retention decision remains open. GBrain: projects/content-studio/outcomes/0002-phase1-capture-and-archive
