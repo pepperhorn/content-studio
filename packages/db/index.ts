@@ -13,6 +13,32 @@ export function externalDirectory(directory: string) {
   check(dir !== root && !dir.startsWith(root + sep))
   return dir
 }
+const migrations = ['001', '002', '003', '004']
+function migrate(db: Database.Database, start: number, end: number) {
+  for (const number of migrations.slice(start, end))
+    db.exec(readFileSync(new URL('./migrations/' + number + '.sql', import.meta.url), 'utf8'))
+  db.pragma('user_version = ' + end)
+}
+
+// Check the recorded backup schema against its own migrations before opening it for upgrade.
+export function backupVersion(db: Database.Database) {
+  const version = db.pragma('user_version', { simple: true })
+  check(version === 3 || version === 4)
+  const expected = new Database(':memory:')
+  try {
+    migrate(expected, 0, version)
+    const schema = (d: Database.Database) =>
+      d
+        .prepare('SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name,type')
+        .pluck()
+        .all()
+    check(JSON.stringify(schema(db)) === JSON.stringify(schema(expected)))
+    return version
+  } finally {
+    expected.close()
+  }
+}
+
 export function connect(directory: string, now: () => number = Date.now) {
   const dir = externalDirectory(directory)
   const sqlite = new Database(join(dir, 'studio.sqlite'))
@@ -25,17 +51,8 @@ export function connect(directory: string, now: () => number = Date.now) {
     const atomic = <T>(work: () => T) => db.transaction(work, { behavior: 'immediate' })
     atomic(() => {
       const version = sqlite.pragma('user_version', { simple: true })
-      check(version === 0 || version === 1 || version === 2 || version === 3)
-      if (version === 0) {
-        sqlite.exec(readFileSync(new URL('./migrations/001.sql', import.meta.url), 'utf8'))
-      }
-      if (version < 2) {
-        sqlite.exec(readFileSync(new URL('./migrations/002.sql', import.meta.url), 'utf8'))
-      }
-      if (version < 3) {
-        sqlite.exec(readFileSync(new URL('./migrations/003.sql', import.meta.url), 'utf8'))
-        sqlite.pragma('user_version = 3')
-      }
+      check(typeof version === 'number' && version >= 0 && version <= migrations.length)
+      if (version < migrations.length) migrate(sqlite, version, migrations.length)
     })
     return { db, dir, now, atomic, close: () => sqlite.close() }
   } catch (error) {

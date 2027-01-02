@@ -59,7 +59,10 @@ export function requireSnapshot(
 }
 export function snapshotPolicy(store: Store, workspace: string) {
   for (const row of store.db.all<{ classification: Class }>(
-    sql`SELECT DISTINCT classification FROM captures WHERE workspace=${workspace}`,
+    sql`SELECT classification FROM captures WHERE workspace=${workspace}
+      UNION SELECT classification FROM kits WHERE workspace=${workspace}
+      UNION SELECT classification FROM kit_assets WHERE workspace=${workspace}
+      UNION SELECT classification FROM classified_objects WHERE workspace=${workspace}`,
   ))
     requireIntake(store, workspace, row.classification)
 }
@@ -67,7 +70,7 @@ export function authorized<T>(
   store: Store,
   credential: Credential,
   workspace: string,
-  op: Operation | 'preflight' | 'exchange' | 'logout' | 'profile' | 'admin',
+  op: Operation | 'preflight' | 'exchange' | 'logout' | 'profile' | 'admin' | 'kit' | 'validate-kit',
   work: (p: Principal) => T,
 ) {
   let actor = 'anonymous',
@@ -84,7 +87,8 @@ export function authorized<T>(
       check(p.expires > store.now(), 401)
       check(p.workspace === workspace, 403)
       if (op === 'exchange') check(credential.kind === 'login', 403)
-      else if (op === 'admin') check(credential.kind === 'operator' && p.role === 'owner', 403)
+      else if (op === 'admin' || op === 'kit' || op === 'validate-kit')
+        check(credential.kind === 'operator' && p.role === 'owner', 403)
       else if (op === 'logout' || op === 'profile') check(credential.kind === 'session', 403)
       else {
         const scope = op === 'preflight' ? 'capture' : op

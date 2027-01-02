@@ -16,7 +16,7 @@ import { sql } from 'drizzle-orm'
 import { check, MiB, type Capture } from '../contracts/domain.ts'
 import type { Store } from '../db/index.ts'
 import { sha } from './access.ts'
-import { load, syncDir, verifyFiles } from './originals.ts'
+import { existingOriginal, syncDir, verifyFiles } from './originals.ts'
 
 export type Chunk = { sequence: number; length: number; digest: string }
 export type Snapshot = { generation: string; input: Capture; chunks: Chunk[][] }
@@ -92,10 +92,7 @@ export async function verifyStage(store: Store, w: string, snapshot: Snapshot) {
       if (part.length !== length || sha(part) !== digest) return
     }
     verifyFiles([descriptor], [bytes])
-    const prior = store.db.get<{ id: string }>(
-      sql`SELECT id FROM objects WHERE workspace=${w} AND digest=${descriptor.digest}`,
-    )
-    if (prior) load(store, w, prior.id)
+    existingOriginal(store, w, descriptor)
     verified.push({ path, stamp: before })
   }
   return verified

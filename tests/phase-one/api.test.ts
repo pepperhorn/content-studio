@@ -8,7 +8,17 @@ import { sql } from 'drizzle-orm'
 import { readJson } from '../../apps/web/body.ts'
 import { recover } from '../../packages/core/originals.ts'
 import { capture, MiB, type Concept } from '../../packages/contracts/domain.ts'
-import { fixture, file, sample, promotion, upload, marker } from './fixture.ts'
+import {
+  child,
+  kitCommand,
+  kitFixture,
+  fixture,
+  file,
+  sample,
+  promotion,
+  upload,
+  marker,
+} from './fixture.ts'
 
 test('JSON reads stop at the first chunk over one MiB', async () => {
   const value = Buffer.from('{"text":"café"}')
@@ -211,4 +221,77 @@ test('triage, dismissal, provenance, mixed classification, policy disable and st
   await a.request('captures', sample('new', 'new', 'local'), 403)
   assert.equal((await a.request('search')).count, 2)
   assert.equal((await a.request('captures/' + local.id)).classification, 'local')
+})
+
+test('operator validates and imports while preview is live, captures and concepts reopen', async (t) => {
+  const app = await fixture(t)
+  const a = app.workspace('north', 'alice')
+  const owner = join(app.dir, 'owner.grant')
+  writeFileSync(owner, a.ownerKey, { mode: 0o600 })
+  const run = async (validateOnly: boolean) => {
+    const result = await child(
+      'packages/cli/operator.ts',
+      [app.dir, JSON.stringify({ ...kitCommand, validateOnly }), owner],
+      '',
+    )
+    assert.deepEqual(result, [{ version: 'fixture-v1', files: 5, validateOnly }])
+  }
+  await run(true)
+  await app.restart()
+  assert.deepEqual(app.store.db.all(sql`SELECT * FROM kits`), [])
+  assert.deepEqual(readdirSync(join(app.dir, 'originals', 'north')), [])
+  await run(false)
+  assert.throws(() => a.admin(kitCommand), { status: 409 })
+  const source = await a.request('captures', sample())
+  const concept = await a.request('promotions', promotion(source.id))
+  await app.restart()
+  const [card] = await a.request('board')
+  assert.equal(card.id, concept.id)
+  assert.deepEqual(card.sources, [source.id])
+  assert.equal((await a.request('captures/' + source.id)).text, 'paper sail')
+  assert.equal(app.store.db.all(sql`SELECT * FROM kit_assets`).length, 5)
+})
+
+test('kit validation and failed publication leave no originals, even on last-file failure', async (t) => {
+  const app = await fixture(t)
+  const a = app.workspace('north', 'alice')
+  const { kit, save } = kitFixture(app.dir)
+  const command = save()
+  const malformed = Buffer.from(JSON.stringify(kit))
+  malformed[malformed.indexOf(kit.assets[0].rights.source)] = 0xff
+  writeFileSync(command.manifest, malformed)
+  for (const validateOnly of [true, false])
+    assert.throws(() => a.admin({ ...command, validateOnly }))
+  const last = kit.assets[4]
+  const change = (fields: object) => ({
+    ...kit,
+    assets: [...kit.assets.slice(0, 4), { ...last, ...fields }],
+  })
+  for (const bad of [
+    { ...kit, workspace: 'south' },
+    { ...kit, classification: 'local' },
+    { ...kit, recipe: { ...kit.recipe, required: ['missing'] } },
+    { ...kit, recipe: { ...kit.recipe, required: ['reference'] } },
+    change({ classification: 'cloud' }),
+    change({ id: 'sting' }),
+    change({ file: '../part.png' }),
+    change({ length: 64 * MiB + 1 }),
+    change({ length: last.length - 1 }),
+    change({ format: 'jpeg' }),
+    change({ digest: '0'.repeat(64) }),
+    change({ rights: { ...last.rights, source: ' ' } }),
+    change({ rights: { ...last.rights, permittedUse: 'any' } }),
+  ]) {
+    for (const validateOnly of [true, false])
+      assert.throws(() => a.admin({ ...save(bad), validateOnly }))
+    assert.deepEqual(app.store.db.all(sql`SELECT * FROM objects`), [])
+    assert.deepEqual(app.store.db.all(sql`SELECT * FROM kits`), [])
+  }
+  assert.deepEqual(readdirSync(join(app.dir, 'originals', 'north')), [])
+  await app.restart()
+  assert.deepEqual(readdirSync(join(app.dir, 'originals', 'north')), [])
+  a.admin(save())
+  a.admin(save({ ...kit, version: 'fixture-v2' }))
+  assert.equal(app.store.db.all(sql`SELECT * FROM kits`).length, 2)
+  assert.equal(app.store.db.all(sql`SELECT * FROM objects`).length, 5)
 })

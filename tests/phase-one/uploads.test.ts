@@ -7,7 +7,7 @@ import test from 'node:test'
 import { sql } from 'drizzle-orm'
 import { MiB } from '../../packages/contracts/domain.ts'
 import { sha } from '../../packages/core/access.ts'
-import { fixture, file, sample, upload } from './fixture.ts'
+import { editorial, kitCommand, fixture, file, sample, upload } from './fixture.ts'
 
 test('resumable uploads enforce identity, order, digests, class and commit boundaries', async (t) => {
   const { workspace, base, store } = await fixture(t)
@@ -256,3 +256,45 @@ test('finalize rechecks authorization and generation after file verification, an
   await app.restart()
   assert.deepEqual(readdirSync(root), [])
 })
+
+for (const method of ['online', 'resumable']) {
+  for (const first of ['capture', 'kit']) {
+    test('kit deduplication, ' + method + ', ' + first + ' first', async (t) => {
+      const app = await fixture(t)
+      const a = app.workspace('north', 'alice')
+      const b = app.workspace('south', 'bob')
+      const bytes = readFileSync(join(editorial, 'kit', 'reference.webm'))
+      const info = file(bytes, 'webm')
+      const asset = (id: string) =>
+        app.store.db.get<{ object: string }>(
+          sql`SELECT object FROM kit_assets WHERE workspace='north' AND id=${id}`,
+        )?.object
+      if (first === 'kit') {
+        a.admin(kitCommand)
+        await app.restart()
+        await a.request('originals/' + asset('reference'), undefined, 404)
+      }
+      async function save() {
+        if (method === 'online') return a.request('captures', upload(sample(), [bytes], [info]))
+        const client = studio(app.store, a.w, { kind: 'service', value: a.auth.value })
+        const { digest } = client.beginUpload(capture.parse({ ...sample(), files: [info] }))
+        const key = { captureId: 'memo', digest }
+        client.uploadChunk({ ...key, file: 0, sequence: 0, chunkDigest: info.digest }, bytes)
+        await app.restart()
+        return a.request('finalize', key)
+      }
+      const receipt = await save()
+      if (first === 'capture') a.admin(kitCommand)
+      await app.restart()
+      const item = await a.request('captures/' + receipt.id)
+      assert.equal(item.files[0].id, asset('reference'))
+      assert.equal(item.actor, 'alice')
+      assert.equal(app.store.db.all(sql`SELECT * FROM objects`).length, 5)
+      assert.equal(readdirSync(join(app.dir, 'originals', a.w)).length, 5)
+      assert.deepEqual(await a.request('originals/' + item.files[0].id), bytes)
+      assert.ok(asset('bed'))
+      await a.request('originals/' + asset('bed'), undefined, 404)
+      await b.request('originals/' + item.files[0].id, undefined, 404)
+    })
+  }
+}

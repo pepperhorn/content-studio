@@ -30,7 +30,12 @@ function claim(store: Store) {
 
 export async function runNext(
   store: Store,
-  options: { recipient?: string; b2?: B2; beforeCommit?: () => Promise<void> } = {},
+  options: {
+    recipient?: string
+    b2?: B2
+    beforeRemote?: () => void
+    beforeCommit?: () => Promise<void>
+  } = {},
 ) {
   const job = claim(store)
   if (!job) return false
@@ -61,6 +66,7 @@ export async function runNext(
     const remote = options.b2
     if (!m.synthetic && remote?.enabled && remote.allowArchive && remote.workspace === w) {
       const projection = cloudProjection(m)
+      options.beforeRemote?.()
       const checkRemote = () =>
         store.atomic(() => {
           renew()
