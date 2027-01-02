@@ -59,4 +59,4 @@ None at dispatch.
 
 ## Receiver ack
 
-<!-- Fill in and commit before implementation. Use a separate return handoff from the template. -->
+I will add owner-only validation and immutable kit import, share verified originals without widening capture downloads, and enforce linked classes through the final archive write. I will test synthetic loopback workflows, both recovery formats, the B2 double and old-release rollback, and return a draft against main. Starting at the dispatched 49deadbb commit with no open questions.
