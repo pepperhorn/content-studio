@@ -14,7 +14,7 @@ Next ID: 0005
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0003 | [quick] Open concepts and read their sources | ready | human: approve merge of https://github.com/pepperhorn/content-studio/pull/5 at c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
-| 0004 | Editorial workspace, status board, brand kit and model revisions | proposed | lead: dispatch final spec recheck | gated | lead | | | | | docs/specs/0004-editorial-workspace.md | | | 2027-01-02 |
+| 0004 | Editorial workspace, status board, brand kit and model revisions | proposed | review 0004-specreview-r3 | gated | lead | | | | | docs/specs/0004-editorial-workspace.md | | | 2027-01-02 |
 
 
 
@@ -72,6 +72,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-02 0004 — Dispatched read-only spec review r3 to Anthropic claude-sonnet-5-6 high on ec45557d1d957dad53724d806d15ab4110b2afd7 blob 91e9fbfe9fb06deaf8da9d8362f28f5dcc3ce5cb. Thread thread:delegated-task:command%3Amcp%3A895bac52-9e3f-4b29-a6c3-5f6b6264ec80%3Adelegate-task%3A0004-specreview-r3. Recheck R2-1 through R2-5 and closure before human spec approval.
 2027-01-02 0004 — Spec review r2 REVISE, Anthropic, commit 926a22d13819691d80fda6241ef5b2347264be8a blob ad114976f1fcc7126aa410a6a9f7a6b249963a63, thread thread:delegated-task:command%3Amcp%3A895bac52-9e3f-4b29-a6c3-5f6b6264ec80%3Adelegate-task%3A0004-specreview-r2. Round 1 closed except remainder mapped to R2-1 through R2-5. Revised parent and teaser gates, release approval identity, attachment and rights targets, loopback editor proof with existing viewer route, run pinning/restart and cancel checks. Wording notes addressed. Fresh review required.
 2027-01-02 0004 — Fresh round 2 spec challenge at 926a22d13819691d80fda6241ef5b2347264be8a, blob ad114976f1fcc7126aa410a6a9f7a6b249963a63. Task node:delegated-task:command%3Amcp%3A895bac52-9e3f-4b29-a6c3-5f6b6264ec80%3Adelegate-task%3A0004-specreview-r2, thread thread:delegated-task:command%3Amcp%3A895bac52-9e3f-4b29-a6c3-5f6b6264ec80%3Adelegate-task%3A0004-specreview-r2; worktree path to record on return; role=review provider=claudeAgent model=claude-sonnet-5-6 effort=high. Prior findings S1–S19 supplied for disposition.
 2027-01-02 0004 — Spec review r1 REVISE, Anthropic, commit f069b39f089935b3f2e0fb3dedd9d46fbcb432e0 blob 0671129fa3088702d01745744f30ad88e5f07dfe, thread thread:delegated-task:command%3Amcp%3Ad8d26bc3-57cf-48e3-a3bc-90ab0b3c9633%3Adelegate-task%3A0004-specreview-r1. S1–S14 and S16–S18 addressed in revised behavior and acceptance checks. S15 explicitly deferred with no live provider calls; official terms verified. S19 genericized the public draft and kept the exact kit in private operations. Fresh review required.
