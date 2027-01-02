@@ -1,6 +1,6 @@
 # 0004 — Editorial workspace for teaser production
 
-- **Status:** draft
+- **Status:** approved
 - **Ledger:** 0004
 - **Author:** lead · **Date:** 2027-01-02
 - **Autonomy:** e2e
