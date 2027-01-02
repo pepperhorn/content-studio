@@ -10,7 +10,7 @@
 - **Port:** 5230 for a disposable loopback preview. Automated tests use ephemeral loopback ports.
 - **Lead thread:** 3c8f59af-73e9-4797-b2e6-7d4eeb6ff5fb
 - **Bulletin:** `docs/handoffs/0003-notes.md`
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 
