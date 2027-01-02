@@ -13,7 +13,7 @@ Next ID: 0004
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0003 | [quick] Open concepts and read their sources | dispatched | lead: delegate | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
+| 0003 | [quick] Open concepts and read their sources | dispatched | child 0003-impl-r1 | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
 
 
 
@@ -69,6 +69,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-02 0003 — Quick UI, normal owner and standard review. Use existing board and capture read contracts and synthetic mobile viewer verification. Task node:delegated-task:command%3Amcp%3Aeb1f47bd-5e56-4a10-9b08-d6be1e285d75%3Adelegate-task%3A0003-impl-r1, thread thread:delegated-task:command%3Amcp%3Aeb1f47bd-5e56-4a10-9b08-d6be1e285d75%3Adelegate-task%3A0003-impl-r1, OpenAI; worktree /home/t3box/.t3/worktrees/content-studio/t3-ca9c8966-cc362703fbc5b94e, started on t3/0003-build-the-mobile-concept-source; role=ui provider=codex model=gpt-6.3-astra effort=high.
 2027-01-01 0002 dispatched→closed — All three Phase 1 tasks merged and verified. The synthetic capture-to-restore rehearsal and separate loopback local-only fixture recovery passed. Ready for operator-approved private demo intake. Private workspace, operator, class, purpose and retention decision remains open. GBrain: projects/content-studio/outcomes/0002-phase1-capture-and-archive
 2027-01-01 0002-t3 ready→closed — PR https://github.com/pepperhorn/content-studio/pull/4 merged at c133db9dd015ce7c973a002daa8a00a7fa9a2de4. Both hosted checks passed on 789edc7; Phase 0, Phase 1 with 43 checks, focused stale-lease and browser tests passed before and after merge. Separate clean loopback drill restored encrypted workspace pack and encrypted SQLite backup with paired original. No worktrees or branches kept. Physical Android and live B2 remain open. GBrain: projects/content-studio/outcomes/0002-phase1-capture-and-archive
 2027-01-01 0002 — Final Phase 1 PR #4 verified on merged main.
