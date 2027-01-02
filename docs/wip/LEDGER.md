@@ -7,12 +7,13 @@
 > GBrain: the Log line that closes a row ends with `GBrain: <slugs>`, `GBrain: none` (nothing worth keeping) or `GBrain: pending` (unreachable, still to write back).
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0003
+Next ID: 0004
 
 ## Active
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0003 | [quick] Open concepts and read their sources | dispatched | lead: delegate | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
 
 
 
