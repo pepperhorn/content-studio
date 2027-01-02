@@ -21,7 +21,8 @@ import {
   type Class,
 } from '../../../packages/contracts/domain.ts'
 
-import { find } from './dom.ts'
+import { element, find } from './dom.ts'
+import { showSource } from './sources.ts'
 const login = find<HTMLFormElement>('#login')
 const capture = find<HTMLFormElement>('#intake')
 const search = find<HTMLFormElement>('#search')
@@ -71,7 +72,8 @@ function resetSession() {
   recording?.reset(true)
   find('#pending').replaceChildren()
   find('#results').replaceChildren()
-  find('#concepts').replaceChildren()
+  cards.replaceChildren()
+  boardTitle.textContent = 'Concepts'
   capture.onreset = null
   capture.reset()
   report('')
@@ -141,11 +143,6 @@ async function request(path: string, body?: unknown, method = body ? 'POST' : 'G
     offlineSession = false
   }
   return result
-}
-function element(tag: string, text: string) {
-  const node = document.createElement(tag)
-  node.textContent = text
-  return node
 }
 function renderItem(item: Item) {
   const card = document.createElement('article')
@@ -263,34 +260,107 @@ async function refresh() {
 destination.onchange = () => {
   title.disabled = !!destination.value
 }
-async function tab(name: string) {
+const back = find<HTMLButtonElement>('#back')
+const boardTitle = find('#board h1')
+const cards = find('#concepts')
+let boardVersion = 0
+
+function conceptCard(concept: Concept) {
+  const card = document.createElement('article')
+  card.className = 'panel'
+  const link = document.createElement('a')
+  link.textContent = concept.title
+  link.href = '/?' + new URLSearchParams({ workspace, concept: concept.id })
+  link.onclick = (event) => {
+    if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
+    event.preventDefault()
+    history.replaceState({ tab: 'board', returnTo: concept.id }, '')
+    history.pushState({ fromBoard: true }, '', link.href)
+    void run(() => tab('board', concept.id))
+  }
+  const heading = document.createElement('h2')
+  heading.append(link)
+  const count = concept.sources.length
+  card.append(
+    element('small', names[concept.classification]),
+    heading,
+    element('p', count === 1 ? '1 source' : count + ' sources'),
+  )
+  return card
+}
+
+async function showBoard(id: string | null, version: number) {
+  back.hidden = id === null
+  boardTitle.textContent = id === null ? 'Concepts' : 'Loading concept…'
+  cards.replaceChildren()
+  if (id !== null) back.focus()
+  else cards.append(element('p', 'Loading concepts…'))
+  const board: Concept[] | null = await request('board').catch(() => null)
+  if (version !== boardVersion || sessionRequests.signal.aborted) return
+  if (!board) {
+    boardTitle.textContent = 'Could not load concepts'
+    cards.replaceChildren(element('p', 'Check your connection and select Concepts to try again.'))
+    return
+  }
+  if (id === null) {
+    cards.replaceChildren(...board.map(conceptCard))
+    const returnTo = history.state?.returnTo
+    if (returnTo) {
+      const index = board.findIndex((concept) => concept.id === returnTo)
+      cards.children[index]?.querySelector('a')?.focus()
+    }
+    if (!board.length)
+      cards.append(element('p', 'Promote ideas from the inbox to start a concept.'))
+    return
+  }
+  const concept = board.find((c) => c.id === id)
+  if (!concept) {
+    boardTitle.textContent = 'This concept is unavailable.'
+    return
+  }
+  boardTitle.textContent = concept.title
+  cards.append(element('small', names[concept.classification]))
+  for (const source of concept.sources) {
+    const card = document.createElement('article')
+    cards.append(card)
+    void showSource(card, request('captures/' + encodeURIComponent(source)))
+  }
+}
+
+async function tab(name: string, id: string | null = null) {
   report('')
-  if (name === 'inbox') await refresh()
-  if (name === 'board') {
-    concepts = await request('board')
-    find('#concepts').replaceChildren(
-      ...concepts.map((c) => {
-        const card = document.createElement('article')
-        card.className = 'panel'
-        card.append(
-          element('small', names[c.classification]),
-          element('h2', c.title),
-          element('p', 'Source IDs · ' + c.sources.join(', ')),
-        )
-        return card
-      }),
-    )
-    if (!concepts.length)
-      find('#concepts').append(element('p', 'Promote ideas from the inbox to start a concept.'))
+  const version = ++boardVersion
+  const url = new URL(location.href)
+  if (
+    id === null &&
+    (url.searchParams.has('concept') || (history.state && history.state.tab !== name))
+  ) {
+    const returnTo = name === 'board' ? url.searchParams.get('concept') : null
+    url.searchParams.delete('concept')
+    history.replaceState({ tab: name, returnTo }, '', url)
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
     const active = button.dataset.tab === name
     button.toggleAttribute('aria-current', active)
     find('#' + button.dataset.tab).hidden = !active
   }
+  if (name === 'board') return showBoard(id, version)
+  cards.replaceChildren()
+  boardTitle.textContent = 'Concepts'
+  if (name === 'inbox') await refresh()
 }
+function restoreTab() {
+  const id = new URL(location.href).searchParams.get('concept')
+  if (id !== null || history.state?.tab === 'board') return tab('board', id)
+  return tab(writable && history.state?.tab !== 'inbox' ? 'capture' : 'inbox')
+}
+function openTab(name: string) {
+  if (name === 'board' && history.state?.fromBoard) history.back()
+  else void run(() => tab(name))
+}
+back.onclick = () => openTab('board')
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
-  button.onclick = () => void run(() => tab(String(button.dataset.tab)))
+  button.onclick = () => openTab(String(button.dataset.tab))
 }
 submit(login, async (data) => {
   workspace = String(data.get('workspace'))
@@ -415,7 +485,8 @@ capture.onreset = () => {
   keepPending = false
   find('#recorder').hidden = false
   captureId = crypto.randomUUID()
-  if (expires) history.replaceState(null, '', '/?workspace=' + encodeURIComponent(workspace))
+  if (expires && new URL(location.href).searchParams.has('share'))
+    history.replaceState(history.state, '', '/?workspace=' + encodeURIComponent(workspace))
   clearTimeout(expiryTimer)
   expires = 0
   find('#heading').textContent = 'Save an idea'
@@ -552,6 +623,8 @@ async function start() {
   snapshotButton.hidden = !writable
   staging = setupOffline(profile, request, report)
   recording = recorder(staging, () => captureId)
+  window.addEventListener('popstate', () => void run(restoreTab))
+  if (!shareId && (params.has('concept') || history.state?.returnTo)) return restoreTab()
   await tab(writable ? 'capture' : 'inbox')
   if (shareId) {
     capture.inert = true

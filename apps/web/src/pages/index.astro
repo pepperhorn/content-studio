@@ -95,7 +95,11 @@
             <button>Promote</button>
           </form>
         </section>
-        <section id="board" hidden><h1>Concepts</h1><div id="concepts"></div></section>
+        <section id="board" hidden>
+          <button id="back" class="light" hidden>Back to concepts</button>
+          <h1 aria-live="polite">Concepts</h1>
+          <div id="concepts"></div>
+        </section>
       </section>
       <output role="status" aria-live="polite"></output>
     </main>
@@ -136,6 +140,11 @@
   button:hover { filter:brightness(.91) }
   button:disabled { opacity:.55; cursor:wait }
   a { color:#155d50; display:block; margin-bottom:.5rem }
+  #board p a { display:inline; text-underline-offset:.15em }
+  #board h2 a { padding:.5rem 0; text-underline-offset:.15em }
+  #board h2:has(a), #board article > :last-child { margin-bottom:0 }
+  #concepts > small { display:block; margin-bottom:1rem }
+  #back { margin-bottom:1rem }
   output:not(:empty) { pointer-events:none; position:fixed; inset:auto 1rem 1rem; margin:auto; max-width:38rem; border-radius:.7rem; background:#143c34; color:white; padding:.9rem; font-size:.9rem }
   output[data-error=true] { background:#923810 }
 </style>
