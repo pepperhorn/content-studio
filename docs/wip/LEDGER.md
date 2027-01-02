@@ -13,7 +13,12 @@ Next ID: 0005
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0004 | Editorial workspace, status board, brand kit and model revisions | planned | lead: dispatch T1 | e2e | lead | | | | | docs/specs/0004-editorial-workspace.md | | | 2027-01-02 |
+| 0004 | Editorial workspace, status board, brand kit and model revisions | planned | lead: dispatch T1 | e2e | lead |  |  |  |  | docs/specs/0004-editorial-workspace.md | docs/plans/0004-editorial-workspace.md |  | 2027-01-02 |
+| 0004-t1 | Local kit import, objects and recovery | planned | lead: delegate | e2e |  | orch/0004-t1-kit-recovery |  |  |  | docs/specs/0004-editorial-workspace.md | docs/plans/0004-editorial-workspace.md | docs/handoffs/2027-01-02-0004-t1-kit-recovery--lead-to-impl.md | 2027-01-02 |
+| 0004-t2 | Concept kit view and independent templates | planned | deps: 0004-t1 | e2e |  |  |  |  |  | docs/specs/0004-editorial-workspace.md | docs/plans/0004-editorial-workspace.md |  | 2027-01-02 |
+| 0004-t3 | Saved concept and teaser Kanban | planned | deps: 0004-t2 | e2e |  |  |  |  |  | docs/specs/0004-editorial-workspace.md | docs/plans/0004-editorial-workspace.md |  | 2027-01-02 |
+| 0004-t4 | Persisted revision conversation and fixture handoff | planned | deps: 0004-t3 | e2e |  |  |  |  |  | docs/specs/0004-editorial-workspace.md | docs/plans/0004-editorial-workspace.md |  | 2027-01-02 |
+| 0004-t5 | Synthetic HappyWan job and integrated rehearsal | planned | deps: 0004-t4 | e2e |  |  |  |  |  | docs/specs/0004-editorial-workspace.md | docs/plans/0004-editorial-workspace.md |  | 2027-01-02 |
 
 
 
