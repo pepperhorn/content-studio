@@ -1,0 +1,205 @@
+{
+  "workspace": "north",
+  "version": "fixture-v1",
+  "classification": "synthetic",
+  "recipe": {
+    "fields": [
+      {
+        "name": "title",
+        "type": "text"
+      },
+      {
+        "name": "lineup",
+        "type": "text"
+      },
+      {
+        "name": "destination",
+        "type": "url"
+      },
+      {
+        "name": "price",
+        "type": "price"
+      },
+      {
+        "name": "question",
+        "type": "text"
+      },
+      {
+        "name": "answer",
+        "type": "text"
+      },
+      {
+        "name": "supporting",
+        "type": "text"
+      },
+      {
+        "name": "references",
+        "type": "references"
+      },
+      {
+        "name": "photo",
+        "type": "photo"
+      },
+      {
+        "name": "credit",
+        "type": "text"
+      },
+      {
+        "name": "parts",
+        "type": "parts"
+      },
+      {
+        "name": "shots",
+        "type": "shots"
+      }
+    ],
+    "shots": [
+      {
+        "index": 1,
+        "durationMs": 1300,
+        "framing": "wide"
+      },
+      {
+        "index": 2,
+        "durationMs": 1400,
+        "framing": "medium"
+      },
+      {
+        "index": 3,
+        "durationMs": 1500,
+        "framing": "close"
+      },
+      {
+        "index": 4,
+        "durationMs": 1600,
+        "framing": "detail"
+      },
+      {
+        "index": 5,
+        "durationMs": 1700,
+        "framing": "wide"
+      },
+      {
+        "index": 6,
+        "durationMs": 1800,
+        "framing": "detail"
+      },
+      {
+        "index": 7,
+        "durationMs": 1900,
+        "framing": "medium"
+      },
+      {
+        "index": 8,
+        "durationMs": 2000,
+        "framing": "close"
+      }
+    ],
+    "safeArea": {
+      "top": 0.1,
+      "left": 0.06,
+      "right": 0.06,
+      "bottom": 0.18
+    },
+    "palette": [
+      "#091423",
+      "#FFD553",
+      "#FAFAFA"
+    ],
+    "typography": {
+      "heading": "Georgia",
+      "body": "Arial"
+    },
+    "required": [
+      "sting",
+      "bed"
+    ]
+  },
+  "assets": [
+    {
+      "id": "reference",
+      "classification": "synthetic",
+      "kind": "reference-video",
+      "rights": {
+        "source": "Generated test pattern",
+        "attribution": "Content Studio test fixtures",
+        "rightsSource": "Approved for synthetic fixture use only",
+        "permittedUse": "review",
+        "clearance": "approved",
+        "expires": null
+      },
+      "file": "reference.webm",
+      "format": "webm",
+      "length": 6022,
+      "digest": "5385cda781dd20e4f586b18be80764cf5c818d702e714ea7076c02d9795315e9"
+    },
+    {
+      "id": "sting",
+      "classification": "synthetic",
+      "kind": "sting",
+      "rights": {
+        "source": "Silent PCM fixture",
+        "attribution": "Content Studio test fixtures",
+        "rightsSource": "Approved for synthetic fixture use only",
+        "permittedUse": "production",
+        "clearance": "approved",
+        "expires": null
+      },
+      "file": "sting.wav",
+      "format": "wav",
+      "length": 1644,
+      "digest": "c726d333dd159a31423f3480dbb1c5c4a9dfcd30efe1f7e12ade390dc92e8908"
+    },
+    {
+      "id": "bed",
+      "classification": "synthetic",
+      "kind": "backing-track",
+      "rights": {
+        "source": "Silent PCM fixture",
+        "attribution": "Content Studio test fixtures",
+        "rightsSource": "Approved for synthetic fixture use only",
+        "permittedUse": "production",
+        "clearance": "approved",
+        "expires": null
+      },
+      "file": "bed.wav",
+      "format": "wav",
+      "length": 6444,
+      "digest": "07e3adc4e8ee2a5174de2f3ecc26aa7e8e8e9e85a1b30e77df5fc4087186a9d5"
+    },
+    {
+      "id": "photo",
+      "classification": "synthetic",
+      "kind": "photo",
+      "rights": {
+        "source": "Generated test pattern",
+        "attribution": "Content Studio test fixtures",
+        "rightsSource": "Approved for synthetic fixture use only",
+        "permittedUse": "production",
+        "clearance": "approved",
+        "expires": null
+      },
+      "file": "photo.png",
+      "format": "png",
+      "length": 784,
+      "digest": "34898e8e5a0f800a781c22745c0c872510ac8e4ce81e8844e85971f81bf123e1"
+    },
+    {
+      "id": "part",
+      "classification": "synthetic",
+      "kind": "part",
+      "rights": {
+        "source": "Generated test pattern",
+        "attribution": "Content Studio test fixtures",
+        "rightsSource": "Approved for synthetic fixture use only",
+        "permittedUse": "production",
+        "clearance": "approved",
+        "expires": null
+      },
+      "file": "part.png",
+      "format": "png",
+      "length": 541,
+      "digest": "e78b8b70272c79ab3f8e619aa6cbe3fa44b549cf480abe80ee0fd9702b2e766c"
+    }
+  ]
+}

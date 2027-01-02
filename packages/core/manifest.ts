@@ -11,12 +11,13 @@ import {
   trim,
   type Class,
 } from '../contracts/domain.ts'
+import { kitRecord, validFormat } from '../contracts/editorial.ts'
 import { sha } from './access.ts'
 
 const digest = fileInfo.shape.digest
 const time = z.int().nonnegative()
 const revision = z.int().positive()
-const schema = z.strictObject({
+const phaseOne = z.strictObject({
   version: z.literal(1),
   workspace: id,
   synthetic: z.boolean(),
@@ -27,7 +28,10 @@ const schema = z.strictObject({
   rights: z.literal('unassessed'),
   allowedUse: z.literal('recovery'),
   omissions: z.array(
-    z.strictObject({ reason: z.enum(['restricted', 'audit']), count: z.int().positive() }),
+    z.strictObject({
+      reason: z.enum(['restricted', 'audit', 'kits', 'kit-assets']),
+      count: z.int().positive(),
+    }),
   ),
   captures: z.array(
     z.strictObject({
@@ -62,6 +66,10 @@ const schema = z.strictObject({
     }),
   ),
 })
+const schema = z.discriminatedUnion('version', [
+  phaseOne,
+  phaseOne.extend({ version: z.literal(2), kits: z.array(kitRecord) }),
+])
 export type Manifest = z.infer<typeof schema>
 function keyed<T>(rows: T[], key: (row: T) => string) {
   const map = new Map(rows.map((row) => [key(row), row]))
@@ -101,6 +109,20 @@ export function validate(raw: unknown) {
       files,
     })
     check(sha(canonical(input)) === c.digest)
+  }
+  if (m.version === 2) {
+    keyed(m.kits, (k) => k.version)
+    for (const kit of m.kits) {
+      check(kit.workspace === m.workspace && (kit.classification === 'synthetic') === m.synthetic)
+      for (const asset of kit.assets) {
+        const o = objects.get(asset.object)
+        check(o && validFormat(asset.kind, o.format))
+        check((asset.classification === 'synthetic') === m.synthetic)
+        const classes = linked.get(o.id) ?? []
+        classes.push(kit.classification, asset.classification)
+        linked.set(o.id, classes)
+      }
+    }
   }
   for (const o of m.objects) {
     check(
@@ -160,16 +182,80 @@ export function cloudProjection(m: Manifest) {
   const omissions = []
   if (count) omissions.push({ reason: 'restricted', count })
   if (m.audit.length) omissions.push({ reason: 'audit', count: m.audit.length })
-  // Never send the local manifest history or unclassified audit metadata.
+  if (m.version === 2 && m.kits.length) {
+    omissions.push({ reason: 'kits', count: m.kits.length })
+    omissions.push({ reason: 'kit-assets', count: m.kits.reduce((n, k) => n + k.assets.length, 0) })
+  }
+  // Allowlist even nested fields. A future local extension must not enter B2 by default.
   return validate({
-    ...m,
+    version: 1,
+    workspace: m.workspace,
+    synthetic: false,
+    created: m.created,
+    rights: m.rights,
+    allowedUse: m.allowedUse,
     sequence: 1,
     previous: null,
     lineage: [],
-    captures,
-    objects,
-    concepts,
-    promotions,
+    captures: captures.map(
+      ({
+        id,
+        actor,
+        captureId,
+        classification,
+        title,
+        text,
+        url,
+        trim,
+        received,
+        digest,
+        objects,
+        triage,
+      }) => ({
+        id,
+        actor,
+        captureId,
+        classification,
+        title,
+        text,
+        url,
+        received,
+        digest,
+        objects,
+        trim: trim && { start: trim.start, end: trim.end },
+        triage: {
+          tags: triage.tags,
+          annotation: triage.annotation,
+          dismissed: triage.dismissed,
+          revision: triage.revision,
+        },
+      }),
+    ),
+    objects: objects.map(({ id, classification, path, digest, format, length }) => ({
+      id,
+      classification,
+      path,
+      digest,
+      format,
+      length,
+    })),
+    concepts: concepts.map(({ id, title, classification, revision, sources }) => ({
+      id,
+      title,
+      classification,
+      revision,
+      sources,
+    })),
+    promotions: promotions.map(
+      ({ actor, requestId, digest, concept, revision, classification }) => ({
+        actor,
+        requestId,
+        digest,
+        concept,
+        revision,
+        classification,
+      }),
+    ),
     audit: [],
     omissions,
   })

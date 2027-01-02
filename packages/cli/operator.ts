@@ -10,14 +10,17 @@ try {
   const store = connect(dir)
   try {
     const key = c.action === 'bootstrap' || c.action === 'claim' ? '' : readFileSync(owner, 'utf8')
-    const output = store.atomic(() => {
-      const result = administer(store, c, key)
-      if (!('value' in result)) return result
-      const directory = externalDirectory(store.dir + '.grants')
-      const file = join(directory, result.id + '.grant')
-      writeFileSync(file, result.value, { flag: 'wx', mode: 0o600, flush: true })
-      return { id: result.id, file }
-    })
+    const output =
+      c.action === 'kit'
+        ? administer(store, c, key)
+        : store.atomic(() => {
+            const result = administer(store, c, key)
+            if (!('value' in result)) return result
+            const directory = externalDirectory(store.dir + '.grants')
+            const file = join(directory, result.id + '.grant')
+            writeFileSync(file, result.value, { flag: 'wx', mode: 0o600, flush: true })
+            return { id: result.id, file }
+          })
     console.log(JSON.stringify(output))
   } finally {
     store.close()

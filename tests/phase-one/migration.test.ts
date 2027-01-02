@@ -39,7 +39,7 @@ test('operator bootstrap persists, migrations reopen and enforce workspace forei
   const db = store.db.$client
   for (const [key, value] of Object.entries({
     foreign_keys: 1,
-    user_version: 3,
+    user_version: 4,
     busy_timeout: 3000,
     journal_mode: 'wal',
     integrity_check: 'ok',
@@ -55,7 +55,7 @@ test('operator bootstrap persists, migrations reopen and enforce workspace forei
   assert.throws(() => db.exec("INSERT INTO members VALUES ('south','nobody','invalid')"), /CHECK/)
 })
 
-test('upgrade a populated v1 preview and reopen v3 without changing its receipt', (t) => {
+test('upgrade a populated v1 preview and reopen v4 without changing its receipt', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'studio-upgrade-'))
   t.after(() => rmSync(dir, { recursive: true }))
   const old = new Database(join(dir, 'studio.sqlite'))
@@ -84,7 +84,7 @@ test('upgrade a populated v1 preview and reopen v3 without changing its receipt'
     const store = connect(dir)
     const db = store.db.$client
     try {
-      assert.equal(db.pragma('user_version', { simple: true }), 3)
+      assert.equal(db.pragma('user_version', { simple: true }), 4)
       assert.deepEqual(
         db
           .prepare(`SELECT c.id,c.actor,c.capture_id,c.digest,c.trim,t.annotation

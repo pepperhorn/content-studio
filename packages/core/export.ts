@@ -1,10 +1,14 @@
+import type Database from 'better-sqlite3'
 import type { Store } from '../db/index.ts'
 import { check } from '../contracts/domain.ts'
 import { validate, type Manifest } from './manifest.ts'
 
 // Called in a single SQLite snapshot. Only committed captures have triage rows.
 export function collect(store: Store, w: string) {
-  const db = store.db.$client
+  return collectVersion(store.db.$client, w, store.now(), 4)
+}
+
+export function collectVersion(db: Database.Database, w: string, created: number, version: 3 | 4) {
   const rows = <T>(query: string) => db.prepare(query).all(w) as T[]
   const workspace = db.prepare('SELECT synthetic FROM workspaces WHERE id=?').get(w) as {
     synthetic: number
@@ -46,11 +50,27 @@ export function collect(store: Store, w: string) {
       .pluck()
       .all(w, c.id),
   }))
+  const kits = () =>
+    rows<{ version: string; recipe: string }>(
+      'SELECT workspace,version,classification,actor,imported,recipe FROM kits WHERE workspace=? ORDER BY rowid',
+    ).map(({ recipe, ...kit }) => ({
+      ...kit,
+      recipe: JSON.parse(recipe),
+      assets: db
+        .prepare(
+          'SELECT id,object,classification,kind,rights FROM kit_assets WHERE workspace=? AND version=? ORDER BY rowid',
+        )
+        .all(w, kit.version)
+        .map((row) => {
+          const { rights, ...asset } = row as { rights: string }
+          return { ...asset, rights: JSON.parse(rights) }
+        }),
+    }))
   return validate({
-    version: 1,
+    ...(version === 3 ? { version: 1 } : { version: 2, kits: kits() }),
     workspace: w,
     synthetic,
-    created: store.now(),
+    created,
     sequence: lineage.length + 1,
     lineage,
     previous: lineage.at(-1) ?? null,

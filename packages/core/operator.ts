@@ -1,3 +1,4 @@
+import { importKit } from './kit.ts'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { id, role, classification, operation, check } from '../contracts/domain.ts'
@@ -7,15 +8,31 @@ import { audit, authorized, issue, revoke } from './access.ts'
 const hour = 3600_000
 const operatorLifetime = Math.floor(Number.MAX_SAFE_INTEGER / 2)
 export const command = z.discriminatedUnion('action', [
+  z.strictObject({
+    action: z.literal('kit'),
+    workspace: id,
+    manifest: z.string().min(1),
+    validateOnly: z.boolean(),
+  }),
   z.strictObject({ action: z.literal('claim'), workspace: id, actor: id }),
-  z.strictObject({ action: z.literal('bootstrap'), workspace: id, actor: id, synthetic: z.boolean() }),
+  z.strictObject({
+    action: z.literal('bootstrap'),
+    workspace: id,
+    actor: id,
+    synthetic: z.boolean(),
+  }),
   z.strictObject({
     action: z.literal('member'),
     workspace: id,
     actor: id,
     role: role.or(z.literal('remove')),
   }),
-  z.strictObject({ action: z.literal('policy'), workspace: id, classification, enabled: z.boolean() }),
+  z.strictObject({
+    action: z.literal('policy'),
+    workspace: id,
+    classification,
+    enabled: z.boolean(),
+  }),
   z.strictObject({ action: z.literal('login'), workspace: id, actor: id }),
   z.strictObject({
     action: z.literal('service'),
@@ -31,6 +48,7 @@ export function administer(store: Store, raw: unknown, key: string) {
   const c = command.parse(raw)
   const { workspace: w } = c
   const { db } = store
+  if (c.action === 'kit') return importKit(store, w, c.manifest, c.validateOnly, key)
   if (c.action === 'claim')
     return store.atomic(() => {
       check(!db.get(sql`SELECT 1 FROM members WHERE workspace=${w}`), 403)

@@ -64,7 +64,13 @@ export function syncDir(dir: string) {
 }
 const path = (store: Store, w: string) => join(store.dir, 'originals', w)
 export function load(store: Store, w: string, id: string) {
-  const file = store.db.get<FileInfo>(sql`SELECT digest,length,format FROM classified_objects
+  check(store.db.get(sql`SELECT 1 FROM attachments WHERE workspace=${w} AND object=${id}`), 404)
+  return readOriginal(store, w, id)
+}
+
+// Internal integrity check. Callers serving a download must authorize a specific link first.
+export function readOriginal(store: Store, w: string, id: string) {
+  const file = store.db.get<FileInfo>(sql`SELECT digest,length,format FROM objects
     WHERE workspace=${w} AND id=${id}`)
   check(file, 404)
   const bytes = readFileSync(join(path(store, w), id))
@@ -81,26 +87,36 @@ export function attach(
   file: FileInfo,
   source: Buffer | string,
 ) {
+  const id = storeOriginal(store, w, file, source)
+  store.db.run(sql`INSERT INTO attachments VALUES (${w},${capture},${position},${id})`)
+}
+
+export function existingOriginal(store: Store, w: string, file: FileInfo, verify = true) {
   const prior = store.db.get<{ id: string; format: string }>(
     sql`SELECT id,format FROM objects WHERE workspace=${w} AND digest=${file.digest}`,
   )
-  const id = prior?.id ?? randomUUID()
   if (prior) {
     check(prior.format === file.format)
-    if (Buffer.isBuffer(source)) load(store, w, id)
-  } else {
-    const dir = path(store, w)
-    mkdirSync(dir, { recursive: true, mode: 0o700 })
-    if (typeof source === 'string') linkSync(source, join(dir, id))
-    else writeFileSync(join(dir, id), source, { flag: 'wx', flush: true, mode: 0o600 })
-    syncDir(dir)
-    syncDir(join(store.dir, 'originals'))
-    syncDir(store.dir)
-    store.db.run(
-      sql`INSERT INTO objects VALUES (${w},${id},${file.digest},${file.length},${file.format})`,
-    )
+    if (verify) readOriginal(store, w, prior.id)
+    return prior.id
   }
-  store.db.run(sql`INSERT INTO attachments VALUES (${w},${capture},${position},${id})`)
+}
+
+export function storeOriginal(store: Store, w: string, file: FileInfo, source: Buffer | string) {
+  const prior = existingOriginal(store, w, file, Buffer.isBuffer(source))
+  if (prior) return prior
+  const id = randomUUID()
+  const dir = path(store, w)
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  if (typeof source === 'string') linkSync(source, join(dir, id))
+  else writeFileSync(join(dir, id), source, { flag: 'wx', flush: true, mode: 0o600 })
+  syncDir(dir)
+  syncDir(join(store.dir, 'originals'))
+  syncDir(store.dir)
+  store.db.run(
+    sql`INSERT INTO objects VALUES (${w},${id},${file.digest},${file.length},${file.format})`,
+  )
+  return id
 }
 export function recover(store: Store) {
   store.atomic(() => {

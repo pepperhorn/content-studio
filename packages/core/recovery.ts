@@ -13,11 +13,12 @@ import {
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import Database from 'better-sqlite3'
 import { check, id, fileInfo } from '../contracts/domain.ts'
-import { connect, externalDirectory, type Store } from '../db/index.ts'
+import { backupVersion, connect, externalDirectory, type Store } from '../db/index.ts'
 import { sha } from './access.ts'
-import { load, syncDir, verifyFiles } from './originals.ts'
+import { readOriginal, syncDir, verifyFiles } from './originals.ts'
 import { age, keyFile, readPart, seal, verifyPack } from './pack.ts'
-import { collect, recordSnapshot } from './export.ts'
+import { insertKit } from './kit.ts'
+import { collect, collectVersion, recordSnapshot } from './export.ts'
 import { index } from './studio.ts'
 
 async function isolated(destination: string, work: (stage: string) => Promise<void>) {
@@ -42,12 +43,10 @@ function saveObject(root: string, workspace: string, object: string, bytes: Buff
   syncDir(join(root, 'originals'))
 }
 function integrity(db: Database.Database) {
-  check(db.pragma('user_version', { simple: true }) === 3)
   check(db.pragma('integrity_check', { simple: true }) === 'ok')
   check((db.pragma('foreign_key_check') as unknown[]).length === 0)
 }
-function review(store: Store) {
-  const db = store.db.$client
+function inactive(db: Database.Database) {
   integrity(db)
   check(
     !db
@@ -56,10 +55,14 @@ function review(store: Store) {
     UNION ALL SELECT 1 FROM uploads UNION ALL SELECT 1 FROM chunks LIMIT 1`)
       .get(),
   )
+}
+function review(store: Store) {
+  const db = store.db.$client
+  inactive(db)
   db.exec('DELETE FROM inbox')
   for (const w of db.prepare('SELECT id FROM workspaces').pluck().all()) {
     const m = collect(store, id.parse(w))
-    for (const o of m.objects) verifyFiles([o], [load(store, m.workspace, o.id)])
+    for (const o of m.objects) verifyFiles([o], [readOriginal(store, m.workspace, o.id)])
     for (const c of m.captures) index(store, m.workspace, c.id)
   }
   integrity(db)
@@ -83,6 +86,7 @@ export function restorePack(pack: string, destination: string, identity?: string
             o.length,
             o.format,
           )
+        if (m.version === 2) for (const kit of m.kits) insertKit(db, kit)
         for (const c of m.captures) {
           const t = c.triage
           db.prepare('INSERT INTO captures VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(
@@ -173,13 +177,14 @@ export function backup(
       await store.db.$client.backup(path, progress ? { progress } : undefined)
       const db = new Database(path)
       try {
+        backupVersion(db)
         integrity(db)
         // This copy is for isolated recovery. It cannot resume requests or issue access.
         db.exec(`DELETE FROM chunks; DELETE FROM uploads; DELETE FROM credentials;
           DELETE FROM members; DELETE FROM snapshot_jobs; UPDATE policies SET enabled=0; VACUUM;`)
         integrity(db)
         for (const o of originals(db)) {
-          const bytes = load(store, o.workspace, o.id)
+          const bytes = readOriginal(store, o.workspace, o.id)
           verifyFiles([o], [bytes])
           writeFileSync(join(stage, o.name), seal(bytes, recipient), {
             flag: 'wx',
@@ -211,8 +216,16 @@ export function restoreBackup(source: string, destination: string, identity: str
     age(['-d', '-i', keyFile(identity), '-o', path, input])
     const db = new Database(path, { readonly: true })
     try {
-      integrity(db)
-      for (const o of originals(db)) {
+      const version = backupVersion(db)
+      inactive(db)
+      let linked = 0
+      for (const w of db.prepare('SELECT id FROM workspaces').pluck().all()) {
+        const m = collectVersion(db, id.parse(w), 0, version)
+        linked += m.objects.length
+      }
+      const files = originals(db)
+      check(files.length === linked)
+      for (const o of files) {
         const bytes = readPart(join(source, o.name), identity)
         verifyFiles([o], [bytes])
         saveObject(stage, o.workspace, o.id, bytes)
