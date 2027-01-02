@@ -7,13 +7,14 @@
 > GBrain: the Log line that closes a row ends with `GBrain: <slugs>`, `GBrain: none` (nothing worth keeping) or `GBrain: pending` (unreachable, still to write back).
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0004
+Next ID: 0005
 
 ## Active
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0003 | [quick] Open concepts and read their sources | ready | human: approve merge of https://github.com/pepperhorn/content-studio/pull/5 at c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
+| 0004 | Editorial workspace, status board, brand kit and model revisions | proposed | human: confirm first-build model scope and provider identity | gated | lead | | | | | | | | 2027-01-02 |
 
 
 
@@ -71,6 +72,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-02 0004 proposed — Scope persisted status moves, shared brand materials and an editable production template, and model-backed revisions with a visible conversation and run trace. Confirm the first-build provider scope and provider name before the editorial spec. Existing local-only and authorization rules apply.
 2027-01-02 0003 in-review→ready — Gate human at c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c, would be human at full. Review approved and all blockers fixed, both hosted checks pass. Shadow, 199 counted lines, medium risk and merging deploys. At user request activated the reviewed UI-only build on the approved private dev preview. Mobile Chromium viewer opened both Local Only concepts, verified catalog and source-folder links, reloaded each, and returned to the board without off-origin sends. Private link expires 2027-01-02 13:35 UTC. No merge.
 2027-01-02 0003 — review: round=2 seat=a coverage=delta, thread thread:delegated-task:command%3Amcp%3A7eceae14-6a58-42f2-b86f-767b578e5617%3Adelegate-task%3A0003-review-r2-a, Anthropic, sha=c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c, https://github.com/pepperhorn/content-studio/pull/5#pullrequestreview-6588575582
 2027-01-02 0003 — Hosted Phase 0 build and test and Phase 1 build and test passed at the staged preview head c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c. No unresolved GitHub threads. Await fresh reviewer closure of R1a-1 before activating private dev.
