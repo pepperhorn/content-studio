@@ -74,6 +74,9 @@ Last health scan: never
 | 4/R1b-1 | archive worker | Reconcile pack directories left unreferenced when the database transaction rolls back after renaming a pack. | apps/worker/jobs.ts:91 at 789edc7 | #4 | 2026-12-31 | 0 | open |
 | 5/R2a-1 | web navigation | Return to the concept list when browser history has relabeled the preceding board entry as Inbox. | apps/web/src/client.ts:358 at c38ca16 | #5 | 2027-01-02 | 0 | open |
 | 5/R2a-2 | source links | Handle rare URL punctuation and adjacent Markdown markers without changing the target. | apps/web/src/sources.ts:21 at c38ca16 | #5 | 2027-01-02 | 0 | open |
+| 6/R1a-1 | kit import | Move file verification outside the database write lock so very large kit imports do not fail concurrent captures. | packages/core/kit.ts:62 at 5c8ce80, corroborated by 6/R1b-2 with 2 of 7 failed captures at 1.4 GiB | #6 | 2027-01-02 | 0 | open |
+| 6/R1a-2 | kit validation | Report actionable invalid-manifest errors and classify malformed input separately from server failures in the audit. | packages/core/kit.ts:69 at 5c8ce80, also 6/R1b-3 | #6 | 2027-01-02 | 0 | open |
+| 6/R1b-1 | archive omissions | Count otherwise Cloud Eligible kit-only assets as editorial omissions without also counting them as restricted. | packages/core/manifest.ts:173 at 5c8ce80, also 6/R1a-3 | #6 | 2027-01-02 | 0 | open |
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
