@@ -13,7 +13,7 @@ Next ID: 0004
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0003 | [quick] Open concepts and read their sources | in-review | review 0003-review-r1-a; ci | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
+| 0003 | [quick] Open concepts and read their sources | changes-requested | child 0003-review-fix-r1 | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
 
 
 
@@ -69,6 +69,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-02 0003 in-review→changes-requested — review: round=1 seat=a coverage=full, thread thread:delegated-task:command%3Amcp%3Aeb1f47bd-5e56-4a10-9b08-d6be1e285d75%3Adelegate-task%3A0003-review-r1-a, Anthropic, sha=37c7d811af4077be8939f4af5bdc7fb88664b40b, https://github.com/pepperhorn/content-studio/pull/5#pullrequestreview-6588525501
 2027-01-02 0003 — Standard full review Sonnet 5.6 high Anthropic, task node:delegated-task:command%3Amcp%3Aeb1f47bd-5e56-4a10-9b08-d6be1e285d75%3Adelegate-task%3A0003-review-r1-a, thread thread:delegated-task:command%3Amcp%3Aeb1f47bd-5e56-4a10-9b08-d6be1e285d75%3Adelegate-task%3A0003-review-r1-a. Worktree path to record on return. 178 counted lines, one seat. Clean build of exact candidate staged at /home/t3box/.cache/project-tmp/content-studio/pepperhorn-dev-concepts.37c7d81.jsLlDY66 without app data. Activate on the approved private preview only after review and both checks.
 2027-01-02 0003 dispatched→in-review — Astra's exact return head 37c7d811af4077be8939f4af5bdc7fb88664b40b is a same-repo draft. UI and browser tests only within the handoff. Both local suites and 45 Phase 1 tests passed; hosted Phase 1 still running.
 2027-01-02 0003 — User asked to be notified when they can test. After exact-head review and required CI, stage this front-end-only candidate on the already-approved private development preview and verify the viewer can open both concepts and read their resolved sources. Notify with the working link and report merge approval separately if needed.
