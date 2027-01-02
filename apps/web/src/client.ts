@@ -274,7 +274,7 @@ function conceptCard(concept: Concept) {
   link.onclick = (event) => {
     if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
     event.preventDefault()
-    history.replaceState({ returnTo: concept.id }, '')
+    history.replaceState({ tab: 'board', returnTo: concept.id }, '')
     history.pushState({ fromBoard: true }, '', link.href)
     void run(() => tab('board', concept.id))
   }
@@ -304,8 +304,11 @@ async function showBoard(id: string | null, version: number) {
   }
   if (id === null) {
     cards.replaceChildren(...board.map(conceptCard))
-    const index = board.findIndex((concept) => concept.id === history.state?.returnTo)
-    cards.children[index]?.querySelector('a')?.focus()
+    const returnTo = history.state?.returnTo
+    if (returnTo) {
+      const index = board.findIndex((concept) => concept.id === returnTo)
+      cards.children[index]?.querySelector('a')?.focus()
+    }
     if (!board.length)
       cards.append(element('p', 'Promote ideas from the inbox to start a concept.'))
     return
@@ -328,26 +331,27 @@ async function tab(name: string, id: string | null = null) {
   report('')
   const version = ++boardVersion
   const url = new URL(location.href)
-  if (id === null && (url.searchParams.has('concept') || name !== 'board')) {
+  if (
+    id === null &&
+    (url.searchParams.has('concept') || (history.state && history.state.tab !== name))
+  ) {
     url.searchParams.delete('concept')
-    history.replaceState(null, '', url)
+    history.replaceState({ tab: name }, '', url)
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
     const active = button.dataset.tab === name
     button.toggleAttribute('aria-current', active)
     find('#' + button.dataset.tab).hidden = !active
   }
-  if (name === 'board') await showBoard(id, version)
-  else {
-    cards.replaceChildren()
-    boardTitle.textContent = 'Concepts'
-    if (name === 'inbox') await refresh()
-  }
+  if (name === 'board') return showBoard(id, version)
+  cards.replaceChildren()
+  boardTitle.textContent = 'Concepts'
+  if (name === 'inbox') await refresh()
 }
 function restoreTab() {
   const id = new URL(location.href).searchParams.get('concept')
-  if (id !== null || history.state?.returnTo) return tab('board', id)
-  return tab(writable ? 'capture' : 'inbox')
+  if (id !== null || history.state?.tab === 'board') return tab('board', id)
+  return tab(writable && history.state?.tab !== 'inbox' ? 'capture' : 'inbox')
 }
 back.onclick = () => {
   if (history.state?.fromBoard) history.back()
@@ -618,14 +622,15 @@ async function start() {
   staging = setupOffline(profile, request, report)
   recording = recorder(staging, () => captureId)
   window.addEventListener('popstate', () => void run(restoreTab))
+  if (!shareId && (params.has('concept') || history.state?.returnTo)) return restoreTab()
+  await tab(writable ? 'capture' : 'inbox')
   if (shareId) {
-    await tab(writable ? 'capture' : 'inbox')
     capture.inert = true
     try {
       await showShare(shareId)
     } finally {
       capture.inert = false
     }
-  } else await restoreTab()
+  }
 }
 void run(start)

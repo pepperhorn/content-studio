@@ -258,7 +258,7 @@ test('snapshot and job status enforce session scope, current role and revocation
 test('mobile viewer opens concept sources, follows history and stays in one workspace', async (t) => {
   const { page, origin, alice, bob, button, signIn } = await mobilePreview(t)
   const folder = 'https://example.org/folders/' + 'a'.repeat(70) + '?view=list&sort=date'
-  const note = 'Field notes & sketches\n' + folder + '\nSee http://example.org/map.'
+  const note = 'Field notes & sketches\n' + folder + '\nSee (http://example.org/map).'
   const catalog = 'https://example.org/catalog/sails'
   const sail = await alice.request('captures', {
     ...sample('sail', note),
@@ -369,6 +369,12 @@ test('concept navigation preserves drafts and recovers from unavailable sources'
   }
   await page.getByText('This source is unavailable.').waitFor()
   const url = page.url()
+  await button('Inbox').click()
+  await page.getByText('2 ideas').waitFor()
+  await page.goBack()
+  await page.getByRole('link', { name: 'Star chart' }).waitFor()
+  await page.goForward()
+  await page.getByText('2 ideas').waitFor()
   await button('Capture').click()
   assert.equal(await label('Paste a note').inputValue(), 'Unfinished note')
   assert.equal(new URL(page.url()).searchParams.has('concept'), false)

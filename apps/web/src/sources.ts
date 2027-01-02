@@ -15,7 +15,8 @@ function note(text: string) {
   const paragraph = document.createElement('p')
   let offset = 0
   for (const match of text.matchAll(/\bhttps?:\/\/[^\s<>"']+/gi)) {
-    const url = match[0].replace(/[.,;:!?]+$/, '')
+    let url = match[0].replace(/[.,;:!?]+$/, '')
+    if (text[match.index - 1] === '(' && url.endsWith(')')) url = url.slice(0, -1)
     paragraph.append(text.slice(offset, match.index), reference(url))
     offset = match.index + url.length
   }
