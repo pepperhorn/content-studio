@@ -335,8 +335,9 @@ async function tab(name: string, id: string | null = null) {
     id === null &&
     (url.searchParams.has('concept') || (history.state && history.state.tab !== name))
   ) {
+    const returnTo = name === 'board' ? url.searchParams.get('concept') : null
     url.searchParams.delete('concept')
-    history.replaceState({ tab: name }, '', url)
+    history.replaceState({ tab: name, returnTo }, '', url)
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
     const active = button.dataset.tab === name
@@ -353,12 +354,13 @@ function restoreTab() {
   if (id !== null || history.state?.tab === 'board') return tab('board', id)
   return tab(writable && history.state?.tab !== 'inbox' ? 'capture' : 'inbox')
 }
-back.onclick = () => {
-  if (history.state?.fromBoard) history.back()
-  else void run(() => tab('board'))
+function openTab(name: string) {
+  if (name === 'board' && history.state?.fromBoard) history.back()
+  else void run(() => tab(name))
 }
+back.onclick = () => openTab('board')
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
-  button.onclick = () => void run(() => tab(String(button.dataset.tab)))
+  button.onclick = () => openTab(String(button.dataset.tab))
 }
 submit(login, async (data) => {
   workspace = String(data.get('workspace'))

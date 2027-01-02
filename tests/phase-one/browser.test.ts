@@ -286,9 +286,10 @@ test('mobile viewer opens concept sources, follows history and stays in one work
   await button('Concepts').click()
   const board = page.locator('#board')
   const link = (name: string) => board.getByRole('link', { name, exact: true })
+  const boat = link('Paper boat')
   await board.getByText('Paper boat', { exact: true }).waitFor()
-  assert.equal(await link('Paper boat').count(), 1)
-  await link('Paper boat').press('Enter')
+  assert.equal(await boat.count(), 1)
+  await boat.press('Enter')
   const url = origin + '/?workspace=north&concept=' + first.id
   async function expectBoat() {
     await board.getByRole('heading', { name: 'Paper boat' }).waitFor()
@@ -308,8 +309,8 @@ test('mobile viewer opens concept sources, follows history and stays in one work
   }
   await expectBoat()
   await page.goBack()
-  await link('Paper boat').waitFor()
-  assert.ok(await link('Paper boat').evaluate((node) => node === document.activeElement))
+  await boat.waitFor()
+  assert.ok(await boat.evaluate((node) => node === document.activeElement))
   await page.goForward()
   await expectBoat()
   await page.reload()
@@ -320,6 +321,11 @@ test('mobile viewer opens concept sources, follows history and stays in one work
   await link('https://example.org/tide').waitFor()
   assert.doesNotMatch(await board.innerText(), /Sail sketches|Measure the mast/)
   await page.goto(url)
+  await expectBoat()
+  await button('Back to concepts').press('Enter')
+  await boat.waitFor()
+  assert.ok(await boat.evaluate((node) => node === document.activeElement))
+  await boat.press('Enter')
   await expectBoat()
   await button('Switch or sign out').click()
   await button('Sign in').waitFor()
@@ -384,4 +390,44 @@ test('concept navigation preserves drafts and recovers from unavailable sources'
   await button('Back to concepts').click()
   await page.getByRole('link', { name: 'Star chart' }).click()
   await page.getByText('North star').waitFor()
+  await button('Concepts').click()
+  await page.getByRole('link', { name: 'Star chart' }).waitFor()
+  await page.goForward()
+  assert.equal(page.url(), url)
+  await page.getByText('North star').waitFor()
+})
+
+test('note links keep balanced delimiters and leave surrounding prose intact', async (t) => {
+  const { page, alice, signIn, button } = await mobilePreview(t)
+  const text = [
+    'Worded (see http://example.org/c). [https://example.org/e] “https://example.org/f”',
+    '(https://example.org/Foo_(bar)), https://example.org/notes[2]; [http://[2001:db8::1]]',
+    'https://example.org/a,https://example.org/b;https://example.org/d!',
+  ].join('\n')
+  const source = await alice.request('captures', sample('sources', text))
+  await alice.request('promotions', {
+    requestId: 'references',
+    sources: [source.id],
+    target: { title: 'Reading list' },
+  })
+  alice.admin({ action: 'member', actor: 'reader', role: 'viewer' })
+  await signIn(alice, 'reader')
+  await button('Concepts').click()
+  await page.getByRole('link', { name: 'Reading list' }).click()
+  const note = page.locator('#board article p')
+  assert.equal(await note.textContent(), text)
+  assert.deepEqual(
+    await note.locator('a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
+    [
+      'http://example.org/c',
+      'https://example.org/e',
+      'https://example.org/f',
+      'https://example.org/Foo_(bar)',
+      'https://example.org/notes[2]',
+      'http://[2001:db8::1]',
+      'https://example.org/a',
+      'https://example.org/b',
+      'https://example.org/d',
+    ],
+  )
 })

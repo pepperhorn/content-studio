@@ -1,8 +1,10 @@
 import type { Item } from '../../../packages/contracts/domain.ts'
 import { element } from './dom.ts'
 
+const http = /^https?:\/\//i
+
 function reference(text: string) {
-  if (!/^https?:\/\//i.test(text) || !URL.canParse(text)) return text
+  if (!http.test(text) || !URL.canParse(text)) return text
   const link = document.createElement('a')
   link.href = text
   link.textContent = text
@@ -11,12 +13,27 @@ function reference(text: string) {
   return link
 }
 
+function noteUrl(text: string, start: number) {
+  const closing: string[] = []
+  let end = start
+  for (; end < text.length; end++) {
+    const char = text[end]
+    if (/[\s<>"'“”‘’«»|]/.test(char)) break
+    if ((char === ',' || char === ';') && http.test(text.slice(end + 1))) break
+    if (char === '(') closing.push(')')
+    else if (char === '[') closing.push(']')
+    else if (char === '{') closing.push('}')
+    else if (')]}'.includes(char) && closing.pop() !== char) break
+  }
+  return text.slice(start, end).replace(/[.,;:!?…]+$/, '')
+}
+
 function note(text: string) {
   const paragraph = document.createElement('p')
   let offset = 0
-  for (const match of text.matchAll(/\bhttps?:\/\/[^\s<>"']+/gi)) {
-    let url = match[0].replace(/[.,;:!?]+$/, '')
-    if (text[match.index - 1] === '(' && url.endsWith(')')) url = url.slice(0, -1)
+  for (const match of text.matchAll(/\bhttps?:\/\//gi)) {
+    if (match.index < offset) continue
+    const url = noteUrl(text, match.index)
     paragraph.append(text.slice(offset, match.index), reference(url))
     offset = match.index + url.length
   }
