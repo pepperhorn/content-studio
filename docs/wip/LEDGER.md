@@ -14,7 +14,7 @@ Next ID: 0005
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0003 | [quick] Open concepts and read their sources | ready | human: approve merge of https://github.com/pepperhorn/content-studio/pull/5 at c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
-| 0004 | Editorial workspace, status board, brand kit and model revisions | proposed | review 0004-specreview-r1 | gated | lead | | | | | docs/specs/0004-editorial-workspace.md | | | 2027-01-02 |
+| 0004 | Editorial workspace, status board, brand kit and model revisions | proposed | lead: dispatch revised spec review | gated | lead | | | | | docs/specs/0004-editorial-workspace.md | | | 2027-01-02 |
 
 
 
@@ -72,6 +72,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-02 0004 — Spec review r1 REVISE, Anthropic, commit f069b39f089935b3f2e0fb3dedd9d46fbcb432e0 blob 0671129fa3088702d01745744f30ad88e5f07dfe, thread thread:delegated-task:command%3Amcp%3Ad8d26bc3-57cf-48e3-a3bc-90ab0b3c9633%3Adelegate-task%3A0004-specreview-r1. S1–S14 and S16–S18 addressed in revised behavior and acceptance checks. S15 explicitly deferred with no live provider calls; official terms verified. S19 genericized the public draft and kept the exact kit in private operations. Fresh review required.
 2027-01-02 0004 — Round 1 independent Anthropic spec challenge at f069b39f089935b3f2e0fb3dedd9d46fbcb432e0, blob 0671129fa3088702d01745744f30ad88e5f07dfe. Task node:delegated-task:command%3Amcp%3Ad8d26bc3-57cf-48e3-a3bc-90ab0b3c9633%3Adelegate-task%3A0004-specreview-r1, thread thread:delegated-task:command%3Amcp%3Ad8d26bc3-57cf-48e3-a3bc-90ab0b3c9633%3Adelegate-task%3A0004-specreview-r1; worktree path to record on return; role=review provider=claudeAgent model=claude-sonnet-5-6 effort=high. E2e takes effect after human spec approval.
 2027-01-02 0004 — Human confirmed the scope and chose end-to-end autonomy effective after spec approval. Draft records the six-column board, versioned kit and template, synthetic text revision handoff and HappyWan job, trace retention and archive recovery. Await exact-blob review and spec approval before planning.
 2027-01-02 0004 — Human chose synthetic fixtures for the first streamed revision and model-handoff validation, with live providers deferred. They identified the Alibaba route as the Alibaba Cloud subscription video model. Official Model Studio Token Plan docs identify happywan as an asynchronous video-generation model with a 45-second maximum; treat it as a video job, with the approved 45.5-second teaser template retaining its assembly timing. Live account, region, external-send approval and credentials are later work.
