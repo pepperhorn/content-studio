@@ -13,7 +13,7 @@ Next ID: 0004
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0003 | [quick] Open concepts and read their sources | in-review | review 0003-review-r2-a | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
+| 0003 | [quick] Open concepts and read their sources | in-review | lead: run the gate and verify private preview | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
 
 
 
@@ -71,6 +71,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-02 0003 — review: round=2 seat=a coverage=delta, thread thread:delegated-task:command%3Amcp%3A7eceae14-6a58-42f2-b86f-767b578e5617%3Adelegate-task%3A0003-review-r2-a, Anthropic, sha=c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c, https://github.com/pepperhorn/content-studio/pull/5#pullrequestreview-6588575582
 2027-01-02 0003 — Hosted Phase 0 build and test and Phase 1 build and test passed at the staged preview head c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c. No unresolved GitHub threads. Await fresh reviewer closure of R1a-1 before activating private dev.
 2027-01-02 0003 changes-requested→in-review — Astra addressed R1a-1, R1a-2 and R1a-3 at c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c; R1a-4 deferred. Three failure controls and 46 Phase 1 tests plus Phase 0 passed after fixes. Standard Sonnet 5.6 high fresh review, default delta from 37c7d81. Task node:delegated-task:command%3Amcp%3A7eceae14-6a58-42f2-b86f-767b578e5617%3Adelegate-task%3A0003-review-r2-a, thread thread:delegated-task:command%3Amcp%3A7eceae14-6a58-42f2-b86f-767b578e5617%3Adelegate-task%3A0003-review-r2-a. 199 counted lines, one seat. Exact replacement preview build staged at /home/t3box/.cache/project-tmp/content-studio/pepperhorn-dev-concepts.c38ca16.5FANUq1T; await exact-head approval and CI before activating it on private dev.
 2027-01-02 0003 — R1a-1 blocks the staged concept preview because punctuation in notes changes saved reference targets. Both required checks passed at 37c7d81. Astra resumed for the correction and two small navigation cleanups if in scope. Task node:delegated-task:command%3Amcp%3A7eceae14-6a58-42f2-b86f-767b578e5617%3Athread-send%3A0003-review-fix-r1. Existing dev link stays on the prior release pending fixes and re-review.
