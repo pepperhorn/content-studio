@@ -254,3 +254,128 @@ test('snapshot and job status enforce session scope, current role and revocation
   await button('Check status').click()
   await status.filter({ hasText: 'Not found' }).waitFor()
 })
+
+test('mobile viewer opens concept sources, follows history and stays in one workspace', async (t) => {
+  const { page, origin, alice, bob, button, signIn } = await mobilePreview(t)
+  const folder = 'https://example.org/folders/' + 'a'.repeat(70) + '?view=list&sort=date'
+  const note = 'Field notes & sketches\n' + folder + '\nSee http://example.org/map.'
+  const catalog = 'https://example.org/catalog/sails'
+  const sail = await alice.request('captures', {
+    ...sample('sail', note),
+    title: 'Sail sketches',
+    url: catalog,
+  })
+  const mast = await alice.request('captures', sample('mast', 'Measure the mast'))
+  const tide = await alice.request('captures', {
+    ...sample('tide', 'High tide at noon'),
+    title: 'Tide chart',
+    url: 'https://example.org/tide',
+  })
+  const first = await alice.request('promotions', {
+    requestId: 'boat',
+    sources: [sail.id, mast.id],
+    target: { title: 'Paper boat' },
+  })
+  await alice.request('promotions', {
+    requestId: 'sea',
+    sources: [tide.id],
+    target: { title: 'Open sea' },
+  })
+  alice.admin({ action: 'member', actor: 'reader', role: 'viewer' })
+  await signIn(alice, 'reader')
+  await button('Concepts').click()
+  const board = page.locator('#board')
+  const link = (name: string) => board.getByRole('link', { name, exact: true })
+  await board.getByText('Paper boat', { exact: true }).waitFor()
+  assert.equal(await link('Paper boat').count(), 1)
+  await link('Paper boat').press('Enter')
+  const url = origin + '/?workspace=north&concept=' + first.id
+  async function expectBoat() {
+    await board.getByRole('heading', { name: 'Paper boat' }).waitFor()
+    await board.getByText('Measure the mast').waitFor()
+    await link(folder).waitFor()
+    assert.equal(page.url(), url)
+    assert.deepEqual(await board.locator('article h2').allTextContents(), [
+      'Sail sketches',
+      'Untitled',
+    ])
+    assert.equal(await board.getByText('Synthetic', { exact: true }).count(), 1)
+    assert.equal(await board.locator('article p').first().textContent(), note)
+    for (const href of [folder, 'http://example.org/map', catalog])
+      assert.equal(await link(href).getAttribute('href'), href)
+    assert.doesNotMatch(await board.innerText(), /High tide/)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await expectBoat()
+  await page.goBack()
+  await link('Paper boat').waitFor()
+  assert.ok(await link('Paper boat').evaluate((node) => node === document.activeElement))
+  await page.goForward()
+  await expectBoat()
+  await page.reload()
+  await expectBoat()
+  await button('Back to concepts').click()
+  await link('Open sea').click()
+  await board.getByText('High tide at noon').waitFor()
+  await link('https://example.org/tide').waitFor()
+  assert.doesNotMatch(await board.innerText(), /Sail sketches|Measure the mast/)
+  await page.goto(url)
+  await expectBoat()
+  await button('Switch or sign out').click()
+  await button('Sign in').waitFor()
+  await page.goto(url)
+  await button('Sign in').waitFor()
+  assert.ok(await board.isHidden())
+  assert.equal(await board.locator('article').count(), 0)
+  await signIn(bob)
+  await button('Inbox').click()
+  await page.getByText('0 ideas').waitFor()
+  await button('Concepts').click()
+  await board.getByText(/Promote ideas/).waitFor()
+  assert.doesNotMatch(
+    await page.locator('body').innerText(),
+    /Paper boat|Open sea|Field notes|High tide/,
+  )
+})
+
+test('concept navigation preserves drafts and recovers from unavailable sources', async (t) => {
+  const { page, origin, alice, button, label, signIn } = await mobilePreview(t)
+  const first = await alice.request('captures', sample('one', 'North star'))
+  const second = await alice.request('captures', sample('two', 'Night sky'))
+  await alice.request('promotions', {
+    requestId: 'stars',
+    sources: [first.id, second.id],
+    target: { title: 'Star chart' },
+  })
+  await signIn(alice)
+  await label('Paste a note').fill('Unfinished note')
+  await button('Concepts').click()
+  const base = origin + '/v1/workspaces/north/'
+  const release = Promise.withResolvers<void>()
+  await page.route(
+    base + 'captures/' + first.id,
+    async (route) => {
+      await release.promise
+      await route.abort()
+    },
+    { times: 1 },
+  )
+  try {
+    await page.getByRole('link', { name: 'Star chart' }).click()
+    await page.getByText('Night sky').waitFor()
+    await page.getByText('Loading source…').waitFor()
+  } finally {
+    release.resolve()
+  }
+  await page.getByText('This source is unavailable.').waitFor()
+  const url = page.url()
+  await button('Capture').click()
+  assert.equal(await label('Paste a note').inputValue(), 'Unfinished note')
+  assert.equal(new URL(page.url()).searchParams.has('concept'), false)
+  await page.route(base + 'board', (route) => route.fulfill({ json: [] }), { times: 1 })
+  await page.goto(url)
+  await page.getByText('This concept is unavailable.').waitFor()
+  await button('Back to concepts').click()
+  await page.getByRole('link', { name: 'Star chart' }).click()
+  await page.getByText('North star').waitFor()
+})
