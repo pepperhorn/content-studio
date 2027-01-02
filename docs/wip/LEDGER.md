@@ -13,7 +13,7 @@ Next ID: 0005
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 request | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0003 | [quick] Open concepts and read their sources | ready | human: approve merge of https://github.com/pepperhorn/content-studio/pull/5 at c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
+| 0003 | [quick] Open concepts and read their sources | ready | lead: merge approved PR #5 | gated | codex/gpt-6.3-astra | orch/0003-concept-sources | https://github.com/pepperhorn/content-studio/pull/5 | | | | | docs/handoffs/2027-01-02-0003-concept-sources--lead-to-impl.md | 2027-01-02 |
 | 0004 | Editorial workspace, status board, brand kit and model revisions | specced | lead: draft editorial plan | e2e | lead | | | | | docs/specs/0004-editorial-workspace.md | | | 2027-01-02 |
 
 
@@ -72,6 +72,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note. Closing: YYYY-MM-DD NNNN merged→closed — note. GBrain: <slugs> | none | pending -->
+2027-01-02 0003 — Human direct reply 'Yes all' approved merging https://github.com/pepperhorn/content-studio/pull/5 at c38ca16f3e9a9aeeea0a3fef5a1f61714496f57c.
 2027-01-02 0004 proposed→specced — Human direct reply 'Yes all' approved the reviewed spec at 865717f693423d456c8609d974e86739b23f1270, blob dd9db963b8926e398f1d3c8067d2402075af0639, and end-to-end planning and dispatch after plan review. Only Status changed on approval. Every merge still needs approval.
 2027-01-02 0004 — Spec review: APPROVED, reviewer Anthropic claude-sonnet-5-6 high, spec blob dd9db963b8926e398f1d3c8067d2402075af0639 at 865717f693423d456c8609d974e86739b23f1270. Confirmation thread thread:delegated-task:command%3Amcp%3Ac3c2b374-ff80-4017-b36a-4be82e3d1a71%3Adelegate-task%3A0004-specreview-confirm settled R04-1, R04-2, R04-3 and preserved R2-1 through R2-5. Carry N1/N2 into plan verification: clearance expires before parent catch-up; backward teaser move denial and accepted one-step rollback reason; inject an invalid receipt pair into a disposable fixture to exercise mismatch rejection. Spec awaits exact human approval. PR #5 remains an implementation dependency.
 2027-01-02 0004 — Human replied 'Ok. Cont' in the lead thread to the recommended R04-2 ruling. One required teaser may reach Done first; its schedule and delivery receipts for the approved revision allow the editor to move the parent through Scheduled and Done separately. Added proof and denial checks. Dispatched the one confirmation to role=review provider=claudeAgent model=claude-sonnet-5-6 effort=high on 865717f693423d456c8609d974e86739b23f1270 blob dd9db963b8926e398f1d3c8067d2402075af0639, task node:delegated-task:command%3Amcp%3Ac3c2b374-ff80-4017-b36a-4be82e3d1a71%3Adelegate-task%3A0004-specreview-confirm, thread thread:delegated-task:command%3Amcp%3Ac3c2b374-ff80-4017-b36a-4be82e3d1a71%3Adelegate-task%3A0004-specreview-confirm. Prior wait was human ruling. This does not approve the full spec or any PR.
