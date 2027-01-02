@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
@@ -17,11 +18,23 @@ import { connect, type Store } from '../../packages/db/index.ts'
 import { capture } from '../../packages/contracts/domain.ts'
 import { administer } from '../../packages/core/operator.ts'
 import { studio } from '../../packages/core/studio.ts'
-import { age, verifyPack } from '../../packages/core/pack.ts'
+import { age, seal, verifyPack } from '../../packages/core/pack.ts'
 import { backup, restorePack, restoreBackup } from '../../packages/core/recovery.ts'
 import { collect } from '../../packages/core/export.ts'
+import { cloudProjection, validate } from '../../packages/core/manifest.ts'
 import { sha } from '../../packages/core/access.ts'
-import { child, file, fixture, marker, promotion, sample, upload } from './fixture.ts'
+import {
+  editorial,
+  kitCommand,
+  kitFixture,
+  child,
+  file,
+  fixture,
+  marker,
+  promotion,
+  sample,
+  upload,
+} from './fixture.ts'
 
 function keys(dir: string) {
   const identity = join(dir, 'identity')
@@ -218,7 +231,7 @@ test('offline verifier and staged restore reject incomplete, damaged or unsuppor
     assert.ok(!existsSync(destination))
   }
   for (const change of [
-    { version: 2 },
+    { version: 99 },
     { deletions: [] },
     { sequence: 2 },
     { objects: [] },
@@ -437,4 +450,242 @@ test('B2 retry rechecks policy between original and manifest, private export nee
   for (const key of writes) assert.match(key, /\/objects\//)
   assert.equal(latest(store), undefined)
   assert.ok(!logs.join('').includes(marker))
+})
+
+test('kit-only intake is checked at snapshot request, execution and publication', async (t) => {
+  const { store, workspace, dir } = await fixture(t)
+  const a = workspace('north', 'alice')
+  a.admin(kitCommand)
+  const enable = (enabled: boolean) =>
+    a.admin({ action: 'policy', classification: 'synthetic', enabled })
+  for (const stage of ['queued', 'publication']) {
+    enable(true)
+    const job = await a.request('snapshots', { requestId: stage }, 202)
+    if (stage === 'queued') enable(false)
+    await runNext(store, {
+      beforeCommit: async () => {
+        enable(false)
+      },
+    })
+    assert.equal((await a.request('jobs/' + job.id)).state, 'failed')
+    await a.request('snapshots', { requestId: 'disabled' }, 403)
+    assert.ok(!existsSync(join(dir, 'archives')))
+  }
+})
+
+for (const timing of ['projection', 'before object', 'before manifest']) {
+  test('must-not-break: Local Only kit blocks B2 at ' + timing, async (t) => {
+    const { store, workspace, dir } = await fixture(t)
+    const { recipient, identity } = keys(dir)
+    const a = workspace('north', 'alice', false)
+    const { kit, save } = kitFixture(dir)
+    kit.classification = 'cloud'
+    for (const asset of kit.assets) asset.classification = 'cloud'
+    kit.assets[0].classification = 'local'
+    const bytes = readFileSync(join(editorial, 'kit', 'reference.webm'))
+    const receipt = await a.request(
+      'captures',
+      upload(sample('cloud', 'shared memo', 'cloud'), [bytes], [file(bytes, 'webm')]),
+    )
+    const item = await a.request('captures/' + receipt.id)
+    const object = item.files[0].id
+    const link = () => a.admin(save())
+    const sent: { Key: string; Body: Buffer }[] = []
+    const b2 = {
+      workspace: a.w,
+      privateBucket: 'fixture',
+      enabled: true,
+      allowArchive: true,
+      async putObject({ Key, Body }: { Key: string; Body: Buffer }) {
+        sent.push({ Key, Body })
+        if (timing === 'before manifest' && sent.length === 1) link()
+      },
+    }
+    assert.equal(cloudProjection(collect(store, a.w)).objects[0].id, object)
+    if (timing === 'projection') link()
+    const job = await a.request('snapshots', { requestId: 'shared' }, 202)
+    await runNext(store, {
+      recipient,
+      b2,
+      beforeRemote: () => {
+        if (timing === 'before object') link()
+      },
+    })
+    // Control: the Phase 1 capture-only lookup still considers these bytes cloud eligible.
+    const prior = store.db.get<{
+      eligible: number
+    }>(sql`SELECT min(c.classification='cloud') AS eligible
+      FROM attachments a JOIN captures c ON c.workspace=a.workspace AND c.id=a.capture
+      WHERE a.workspace=${a.w} AND a.object=${object}`)
+    assert.equal(prior?.eligible, 1)
+    assert.equal((await a.request('captures/' + receipt.id)).files[0].classification, 'local')
+    assert.deepEqual(await a.request('originals/' + object), bytes)
+    const state = (await a.request('jobs/' + job.id)).state
+    if (timing !== 'projection') {
+      assert.equal(sent.length, timing === 'before object' ? 0 : 1)
+      if (sent.length) assert.match(sent[0].Key, /\/objects\//)
+      assert.equal(state, 'failed')
+      return
+    }
+    assert.equal(state, 'succeeded')
+    assert.equal(sent.length, 1)
+    assert.match(sent[0].Key, /\/manifest.json.age$/)
+    const remote = JSON.parse(age(['-d', '-i', identity], sent[0].Body).toString())
+    assert.deepEqual(remote.objects, [])
+    assert.deepEqual(remote.captures, [])
+    assert.equal(remote.version, 1)
+    assert.equal('kits' in remote, false)
+    assert.deepEqual(remote.omissions.slice(-2), [
+      { reason: 'kits', count: 1 },
+      { reason: 'kit-assets', count: kit.assets.length },
+    ])
+    for (const value of [kit.version, object, receipt.id, 'reference.webm', sha(bytes), dir])
+      assert.ok(!JSON.stringify([sent[0].Key, remote]).includes(value))
+    a.admin({ action: 'policy', classification: 'local', enabled: false })
+    await a.request('snapshots', { requestId: 'disabled' }, 403)
+    for (const validateOnly of [true, false])
+      assert.throws(() => a.admin({ ...save({ ...kit, version: 'new' }), validateOnly }), {
+        status: 403,
+      })
+  })
+}
+
+test('remote allowlist drops new fields on eligible records and nested triage', async (t) => {
+  const { store, workspace } = await fixture(t)
+  const a = workspace('north', 'alice', false)
+  const saved = await a.request(
+    'captures',
+    upload(sample('a', 'open', 'cloud'), [Buffer.from('memo')]),
+  )
+  await a.request('promotions', promotion(saved.id))
+  const m = collect(store, a.w)
+  for (const row of [
+    m,
+    m.captures[0],
+    m.captures[0].triage,
+    m.objects[0],
+    m.concepts[0],
+    m.promotions[0],
+  ])
+    Object.assign(row, { editorial: marker })
+  const remote = cloudProjection(m)
+  assert.equal(remote.captures.length, 1)
+  assert.ok(!JSON.stringify(remote).includes(marker))
+})
+
+function checkRestore(store: Store, expected: ReturnType<typeof verifyPack>) {
+  const db = store.db.$client
+  assert.equal(db.pragma('user_version', { simple: true }), 4)
+  for (const table of ['members', 'credentials', 'snapshot_jobs', 'policies WHERE enabled=1'])
+    assert.equal(
+      db
+        .prepare('SELECT count(*) FROM ' + table)
+        .pluck()
+        .get(),
+      0,
+    )
+  const actual = collect(store, expected.workspace)
+  assert.equal(actual.version, 2)
+  for (const key of ['captures', 'concepts', 'promotions', 'objects'] as const)
+    assert.deepEqual(actual[key], expected[key])
+  assert.deepEqual(actual.kits, expected.version === 2 ? expected.kits : [])
+  for (const o of expected.objects)
+    assert.equal(
+      sha(readFileSync(join(store.dir, 'originals', expected.workspace, o.id))),
+      o.digest,
+    )
+}
+
+for (const [release, version] of [
+  ['phase1', 1],
+  ['t1', 2],
+] as const) {
+  test(
+    'restore retained ' + release + ' pack and encrypted backup under current code',
+    async (t) => {
+      const { dir } = await fixture(t)
+      const { recipient, identity } = keys(dir)
+      const root = join(editorial, release)
+      const digest = readdirSync(root).find((name) => /^[a-f0-9]{64}$/.test(name))
+      assert.ok(digest)
+      const pack = join(root, digest)
+      const m = verifyPack(pack)
+      assert.equal(m.version, version)
+      const copy = join(dir, 'backup')
+      mkdirSync(copy)
+      const db = gunzipSync(readFileSync(join(root, 'backup.db.gz')))
+      assert.equal(db.readUInt32BE(60), version + 2)
+      writeFileSync(join(copy, 'studio.sqlite.age'), seal(db, recipient))
+      for (const o of m.objects) {
+        const name = sha(m.workspace + ':' + o.id) + '.age'
+        writeFileSync(join(copy, name), seal(readFileSync(join(pack, o.path)), recipient))
+      }
+      await restorePack(pack, join(dir, 'from-pack'))
+      await restoreBackup(copy, join(dir, 'from-backup'), identity)
+      for (const source of ['from-pack', 'from-backup']) {
+        const store = connect(join(dir, source))
+        try {
+          checkRestore(store, m)
+        } finally {
+          store.close()
+        }
+      }
+      // Relabeling the SQLite file must not trick restore into running another schema's migration.
+      db.writeUInt32BE(version === 1 ? 4 : 3, 60)
+      writeFileSync(join(copy, 'studio.sqlite.age'), seal(db, recipient))
+      const bad = join(dir, 'bad')
+      await assert.rejects(restoreBackup(copy, bad, identity))
+      assert.ok(!existsSync(bad))
+    },
+  )
+}
+
+test('current kit pack and backup preserve mixed rights, classes and hashes with intake off', async (t) => {
+  const { dir, store, workspace } = await fixture(t)
+  const { recipient, identity } = keys(dir)
+  const a = workspace('north', 'alice', false)
+  const { kit, save } = kitFixture(dir)
+  kit.classification = 'local'
+  for (const asset of kit.assets) asset.classification = 'cloud'
+  kit.assets[0].rights.expires = store.now() - 1
+  kit.assets[1].rights.clearance = 'revoked'
+  a.admin(save())
+  await a.request('snapshots', { requestId: 'kit' }, 202)
+  await runNext(store, { recipient })
+  const pointer = latest(store)
+  assert.ok(pointer)
+  const pack = join(dir, 'archives', a.w, pointer.digest)
+  const m = verifyPack(pack, identity)
+  assert.equal(m.version, 2)
+  assert.equal(m.kits.length, 1)
+  assert.ok(!JSON.stringify(m).includes('reference.webm'))
+  assert.ok(m.objects.every((o) => o.classification === 'local'))
+  assert.deepEqual(m.kits[0].recipe, kit.recipe)
+  assert.deepEqual(
+    m.kits[0].assets.map((a) => a.rights),
+    kit.assets.map((a) => a.rights),
+  )
+  for (const change of [
+    { workspace: 'south' },
+    { classification: 'synthetic' },
+    { assets: m.kits[0].assets.map((a) => ({ ...a, object: 'absent' })) },
+  ])
+    assert.throws(() => validate({ ...m, kits: [{ ...m.kits[0], ...change }] }))
+  await a.request('snapshots', { requestId: 'pending' }, 202)
+  for (const classification of ['local', 'cloud'])
+    a.admin({ action: 'policy', classification, enabled: false })
+  const copy = join(dir, 'backup')
+  await backup(store, copy, recipient)
+  await restoreBackup(copy, join(dir, 'from-backup'), identity)
+  await restorePack(pack, join(dir, 'from-pack'), identity)
+  for (const source of ['from-pack', 'from-backup']) {
+    const restored = connect(join(dir, source))
+    try {
+      checkRestore(restored, m)
+      assert.equal(await runNext(restored), false)
+      assert.throws(() => claim(restored).download(m.objects[0].id), { status: 404 })
+    } finally {
+      restored.close()
+    }
+  }
 })

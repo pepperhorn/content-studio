@@ -1,7 +1,8 @@
+import { kitInput } from '../../packages/contracts/editorial.ts'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { once } from 'node:events'
 import type { TestContext } from 'node:test'
 import { spawn } from 'node:child_process'
@@ -115,7 +116,7 @@ export async function fixture(t: TestContext) {
       }
       return result
     }
-    return { w, actor, auth, admin, grant, request }
+    return { w, actor, ownerKey, auth, admin, grant, request }
   }
   return {
     get store() {
@@ -160,4 +161,23 @@ export async function child(script: string, args: string[], input: string, code 
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line))
+}
+
+export const editorial = resolve('tests/fixtures/phase-one/editorial')
+export const kitCommand = {
+  action: 'kit',
+  workspace: 'north',
+  manifest: join(editorial, 'kit', 'kit.json'),
+  validateOnly: false,
+}
+export function kitFixture(dir: string) {
+  const folder = join(dir, 'kit')
+  cpSync(join(editorial, 'kit'), folder, { recursive: true })
+  const manifest = join(folder, 'kit.json')
+  const kit = kitInput.parse(JSON.parse(readFileSync(manifest, 'utf8')))
+  function save(input: unknown = kit) {
+    writeFileSync(manifest, JSON.stringify(input))
+    return { ...kitCommand, manifest }
+  }
+  return { kit, save }
 }

@@ -17,6 +17,8 @@ On Ubuntu 26.04.1 the host already had the system libraries. Verification runs `
 
 The script also runs Biome, TypeScript, Astro check and SSR build, migration and operator tests, npm audit, Secretlint over the Phase 1 files, API and client tests, and a 390 × 844 Chromium journey. Test databases, grants and originals use disposable directories. The independent [Phase 0 checks](../phase-0.md) still run in their own package.
 
+Before upgrading an existing directory, [back up and test a restore with the previous release](recovery.md#before-upgrading). Connecting applies migrations immediately.
+
 ## Start two workspaces
 
 Run once in a new directory. Keep the value of `DATA` and the owner file paths for future operator commands. The commands print file paths and IDs. The sibling grants directory contains sensitive operator and client files, excluded from the application store. Keep it private, outside Git and backups of the store.
@@ -49,6 +51,19 @@ In Inbox, choose Request snapshot and keep the job ID. Check status until succee
 
 Stop the web process with Ctrl+C and the worker with `kill "$worker_pid"`. Restart with the same absolute data path. Use a fresh login file after logout or expiry. Delete consumed login files. For a disposable demo remove the dedicated temporary directory and its contents after stopping the server.
 
+## Validate and import the synthetic production kit
+
+Use the repository root and the same shell definitions as setup. Run these commands with the local owner file for `north` and Synthetic intake enabled. The preview can stay running. Only synthetic files are authorized for this drill.
+
+```sh
+studio_operator '{"action":"kit","workspace":"north","manifest":"tests/fixtures/phase-one/editorial/kit/kit.json","validateOnly":true}' "$NORTH"
+studio_operator '{"action":"kit","workspace":"north","manifest":"tests/fixtures/phase-one/editorial/kit/kit.json","validateOnly":false}' "$NORTH"
+```
+
+Both commands report `fixture-v1`, the validation flag and five files. Validation writes only an audit event. Import commits the recipe, rights and workspace object links together. Reusing a version fails, even in validation mode. To rehearse another version, copy the entire [fixture directory](../../tests/fixtures/phase-one/editorial/kit) to a disposable location, change the version and point both commands to that manifest.
+
+Use the [manifest](../../tests/fixtures/phase-one/editorial/kit/kit.json) as the field reference. Shot indices run from 1 to 8, durations use milliseconds and safe margins are fractions of frame dimensions. Required entries name production assets. Each file must be a regular sibling of the manifest with a matching format, byte length up to 64 MiB and SHA-256 digest. Use descriptive credits and rights sources without local paths. The test video is for review only. The two silent WAVs, photo test pattern and part file have synthetic production permission. Clearance and expiry (Unix milliseconds or null) are recorded independently of permitted use. Importing an expired or revoked record preserves its history and grants no download. Kit-only files are unavailable through the capture endpoint.
+
 ## Recording and offline retry
 
 Sign in online and wait for the shell to install before disconnecting. Only the static screen, scripts, manifest and icons enter Cache Storage. On a trusted development browser check **Allow synthetic storage** for the displayed actor and workspace. Each sign-in starts with storage off. Keep that tab open to reload offline during the session. If the tab or session is lost, sign in online again as the same person in the same workspace to find pending items. No browser record authorizes a request.
@@ -72,7 +87,7 @@ Physical Android installation, the native share sheet and a hardware microphone 
 
 ## Local administration
 
-The bootstrap command creates the first owner's operator file. Only the local operator command uses it. The database holds digests. Every class starts disabled. Synthetic workspaces allow only synthetic intake. The policy tests use synthetic bytes in separate workspaces configured for local and cloud classes. Disabling a class denies new intake and receipt replay. Authorized readers retain local access to existing items. The preview has no B2 client. A disabled class in committed captures also blocks a new workspace snapshot.
+The bootstrap command creates the first owner's operator file. Only the local operator command uses it. The database holds digests. Every class starts disabled. Synthetic workspaces allow only synthetic intake. The policy tests use synthetic bytes in separate workspaces configured for local and cloud classes. Disabling a class denies new intake and receipt replay. Authorized readers retain local access to existing items. The preview has no B2 client. Disabling any class used by a capture, kit or linked object blocks new and queued snapshots.
 
 ```sh
 studio_operator '{"action":"member","workspace":"north","actor":"sam","role":"editor"}' "$NORTH"

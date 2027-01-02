@@ -8,7 +8,17 @@ import { sql } from 'drizzle-orm'
 import { readJson } from '../../apps/web/body.ts'
 import { recover } from '../../packages/core/originals.ts'
 import { capture, MiB, type Concept } from '../../packages/contracts/domain.ts'
-import { fixture, file, sample, promotion, upload, marker } from './fixture.ts'
+import {
+  child,
+  kitCommand,
+  kitFixture,
+  fixture,
+  file,
+  sample,
+  promotion,
+  upload,
+  marker,
+} from './fixture.ts'
 
 test('JSON reads stop at the first chunk over one MiB', async () => {
   const value = Buffer.from('{"text":"café"}')
@@ -33,7 +43,8 @@ test('must-not-break: two owner views, missing and foreign IDs, exact scoped cou
     const b = workspace('south-' + classification, 'bob', classification === 'synthetic')
     const bytes = Buffer.from('same fixture')
     await a.request('fixture-login', {}, 404)
-    const note = (color: string) => upload(sample('memo', 'shared ' + color, classification), [bytes])
+    const note = (color: string) =>
+      upload(sample('memo', 'shared ' + color, classification), [bytes])
     const receipt = await a.request('captures', note('amber'))
     assert.equal(receipt.status, 'received')
     assert.equal(receipt.actor, 'alice')
@@ -97,8 +108,12 @@ test('validate bytes, formats, UTF-8 limits, inert links and audit redaction bef
   }
   const full = { ...info, length: 64 * MiB }
   assert.ok(
-    capture.safeParse({ ...input, title: 'é'.repeat(256), text: 'x'.repeat(65536), files: [full, full] })
-      .success,
+    capture.safeParse({
+      ...input,
+      title: 'é'.repeat(256),
+      text: 'x'.repeat(65536),
+      files: [full, full],
+    }).success,
   )
   for (const files of [[full, full, info], [{ ...full, length: 64 * MiB + 1 }]]) {
     assert.ok(!capture.safeParse({ ...input, files }).success)
@@ -181,7 +196,11 @@ test('triage, dismissal, provenance, mixed classification, policy disable and st
   await a.request(path, { ...edit, revision: 2, dismissed: false })
   assert.equal((await a.request('search?q=review')).count, 1)
   const first = await a.request('promotions', promotion(cloud.id))
-  const add = { requestId: 'add', sources: [local.id], target: { conceptId: first.id, revision: 1 } }
+  const add = {
+    requestId: 'add',
+    sources: [local.id],
+    target: { conceptId: first.id, revision: 1 },
+  }
   const second = await a.request('promotions', add)
   assert.equal(second.revision, 2)
   assert.deepEqual(await a.request('promotions', add), second)
@@ -211,4 +230,71 @@ test('triage, dismissal, provenance, mixed classification, policy disable and st
   await a.request('captures', sample('new', 'new', 'local'), 403)
   assert.equal((await a.request('search')).count, 2)
   assert.equal((await a.request('captures/' + local.id)).classification, 'local')
+})
+
+test('operator validates and imports while preview is live, captures and concepts reopen', async (t) => {
+  const app = await fixture(t)
+  const a = app.workspace('north', 'alice')
+  const owner = join(app.dir, 'owner.grant')
+  writeFileSync(owner, a.ownerKey, { mode: 0o600 })
+  const run = async (validateOnly: boolean) => {
+    const result = await child(
+      'packages/cli/operator.ts',
+      [app.dir, JSON.stringify({ ...kitCommand, validateOnly }), owner],
+      '',
+    )
+    assert.deepEqual(result, [{ version: 'fixture-v1', files: 5, validateOnly }])
+  }
+  await run(true)
+  await app.restart()
+  assert.deepEqual(app.store.db.all(sql`SELECT * FROM kits`), [])
+  assert.deepEqual(readdirSync(join(app.dir, 'originals', 'north')), [])
+  await run(false)
+  assert.throws(() => a.admin(kitCommand), { status: 409 })
+  const source = await a.request('captures', sample())
+  const concept = await a.request('promotions', promotion(source.id))
+  await app.restart()
+  const [card] = await a.request('board')
+  assert.equal(card.id, concept.id)
+  assert.deepEqual(card.sources, [source.id])
+  assert.equal((await a.request('captures/' + source.id)).text, 'paper sail')
+  assert.equal(app.store.db.all(sql`SELECT * FROM kit_assets`).length, 5)
+})
+
+test('kit validation and failed publication leave no originals, even on last-file failure', async (t) => {
+  const app = await fixture(t)
+  const a = app.workspace('north', 'alice')
+  const { kit, save } = kitFixture(app.dir)
+  const last = kit.assets[4]
+  const change = (fields: object) => ({
+    ...kit,
+    assets: [...kit.assets.slice(0, 4), { ...last, ...fields }],
+  })
+  for (const bad of [
+    { ...kit, workspace: 'south' },
+    { ...kit, classification: 'local' },
+    { ...kit, recipe: { ...kit.recipe, required: ['missing'] } },
+    { ...kit, recipe: { ...kit.recipe, required: ['reference'] } },
+    change({ classification: 'cloud' }),
+    change({ id: 'sting' }),
+    change({ file: '../part.png' }),
+    change({ length: 64 * MiB + 1 }),
+    change({ length: last.length - 1 }),
+    change({ format: 'jpeg' }),
+    change({ digest: '0'.repeat(64) }),
+    change({ rights: { ...last.rights, source: ' ' } }),
+    change({ rights: { ...last.rights, permittedUse: 'any' } }),
+  ]) {
+    for (const validateOnly of [true, false])
+      assert.throws(() => a.admin({ ...save(bad), validateOnly }))
+    assert.deepEqual(app.store.db.all(sql`SELECT * FROM objects`), [])
+    assert.deepEqual(app.store.db.all(sql`SELECT * FROM kits`), [])
+  }
+  assert.deepEqual(readdirSync(join(app.dir, 'originals', 'north')), [])
+  await app.restart()
+  assert.deepEqual(readdirSync(join(app.dir, 'originals', 'north')), [])
+  a.admin(save())
+  a.admin(save({ ...kit, version: 'fixture-v2' }))
+  assert.equal(app.store.db.all(sql`SELECT * FROM kits`).length, 2)
+  assert.equal(app.store.db.all(sql`SELECT * FROM objects`).length, 5)
 })

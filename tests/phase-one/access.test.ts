@@ -1,11 +1,18 @@
+import { administer } from '../../packages/core/operator.ts'
+import { sql } from 'drizzle-orm'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { fixture, sample, promotion, child, file, marker } from './fixture.ts'
+import { kitCommand, fixture, sample, promotion, child, file, marker } from './fixture.ts'
 
 test('login is single-use, sessions expire and require origin and CSRF, headers never assign identity', async (t) => {
   const { origin, base, workspace, advance } = await fixture(t)
   const a = workspace('north', 'alice')
-  const headers = { 'Content-Type': 'application/json', origin, 'X-Studio': 'login', 'X-User': 'other' }
+  const headers = {
+    'Content-Type': 'application/json',
+    origin,
+    'X-Studio': 'login',
+    'X-User': 'other',
+  }
   const url = base + 'north/'
   assert.equal((await fetch(url + 'search', { headers })).status, 401)
   const exchange = (grant: string) =>
@@ -118,7 +125,8 @@ for (const mode of ['cli', 'mcp']) {
           return response.result
         }
         const input = { ...sample('sample', marker), files: [file(bytes)] }
-        const save = () => call('capture_create', input, 200, a.w, a.auth, [bytes.toString('base64')])
+        const save = () =>
+          call('capture_create', input, 200, a.w, a.auth, [bytes.toString('base64')])
         const receipt = await save()
         assert.equal(receipt.actor, a.actor)
         assert.deepEqual(await save(), receipt)
@@ -157,3 +165,27 @@ for (const mode of ['cli', 'mcp']) {
     },
   )
 }
+
+test('kit requires a current owner operator even with all legacy or forged service scopes', async (t) => {
+  const { store, workspace } = await fixture(t)
+  const a = workspace('north', 'alice')
+  const b = workspace('south', 'bob')
+  const second = a.admin({ action: 'member', actor: 'other', role: 'owner' })
+  assert.ok('value' in second)
+  for (const validateOnly of [true, false]) {
+    const run = (key: string) => administer(store, { ...kitCommand, validateOnly }, key)
+    assert.throws(() => run(b.ownerKey), { status: 403 })
+    assert.throws(() => run(a.auth.value), { status: 401 })
+    assert.throws(() => run(a.grant('login').value), { status: 401 })
+    store.db.run(sql`UPDATE credentials SET scopes='["kit"]' WHERE id=${a.auth.id}`)
+    assert.throws(() => run(a.auth.value), { status: 401 })
+    for (const role of ['editor', 'publisher', 'reviewer', 'viewer'])
+      store.atomic(() => {
+        store.db.run(sql`UPDATE members SET role=${role} WHERE actor='other'`)
+        assert.throws(() => run(second.value), { status: 403 })
+      })
+    a.admin({ action: 'policy', classification: 'synthetic', enabled: false })
+    assert.throws(() => run(a.ownerKey), { status: 403 })
+  }
+  assert.deepEqual(store.db.all(sql`SELECT * FROM kits`), [])
+})
